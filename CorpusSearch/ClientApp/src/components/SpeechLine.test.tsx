@@ -34,6 +34,18 @@ describe("OriginBadge", () => {
         expect(container.querySelector(".band-green")).not.toBeNull()
     })
 
+    it("shows a checked AI line without a confidence", () => {
+        const { container } = render(
+            <SpeechLine
+                hit={{ ...hit, status: "checked", confidence: 72 }}
+                seekable={true}
+                showEnglish={false}
+            />,
+        )
+        screen.getByText("AI · checked")
+        expect(container.textContent).not.toContain("%")
+    })
+
     it("marks human lines", () => {
         render(<OriginBadge origin="human" />)
         screen.getByText("Human")

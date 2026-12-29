@@ -15,6 +15,8 @@ export type SpeechHit = {
     origin?: Origin
     /** an AI line's confidence, 0-100 */
     confidence?: number
+    /** whether a person has compared the line with its audio */
+    status?: "checked" | "unchecked"
     manxHighlights?: HighlightRange[]
     englishHighlights?: HighlightRange[]
     /** where the link lands, in whole seconds: the matched word less a second */

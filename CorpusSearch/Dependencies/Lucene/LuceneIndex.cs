@@ -76,6 +76,8 @@ public class LuceneIndex(IndexWriter indexWriter)
 
     /// <summary>Speech corpus only: the line's origin, "human" or "asr" (<see cref="DocumentLine.Origin"/>)</summary>
     public const string DOCUMENT_ORIGIN = "origin";
+    /// <summary>Speech corpus only: whether a person has checked the line (<see cref="DocumentLine.Status"/>)</summary>
+    public const string DOCUMENT_STATUS = "status";
     /// <summary>Speech corpus only: an ASR line's confidence, 0-100 (<see cref="DocumentLine.Confidence"/>)</summary>
     public const string DOCUMENT_CONFIDENCE = "confidence";
     /// <summary>Speech corpus only: per-word start times (<see cref="DocumentLine.WordStarts"/>). Stored, not indexed</summary>
@@ -185,6 +187,7 @@ public class LuceneIndex(IndexWriter indexWriter)
             AddField(DOCUMENT_PAGE, line.Page.ToString());
             AddField(DOCUMENT_SPEAKER, line.Speaker);
             AddField(DOCUMENT_ORIGIN, line.Origin);
+            AddField(DOCUMENT_STATUS, line.Status);
             line.Confidence?.Let(confidence => doc.Add(new Int32Field(DOCUMENT_CONFIDENCE, confidence, Field.Store.YES)));
             line.WordStarts?.Let(starts => doc.Add(new StoredField(DOCUMENT_WORD_STARTS, starts)));
             if (!string.IsNullOrWhiteSpace(line.Reference))
@@ -238,13 +241,16 @@ public class LuceneIndex(IndexWriter indexWriter)
     /// (the dominant cost when a common word matches tens of thousands of lines).
     /// </summary>
     private sealed class DocumentLookup(Ident[] idents, int[] lineNumbers, long[] startTicks, long[] endTicks,
-        string?[] origins, int[] confidences)
+        string?[] origins, int[] confidences, bool[] isChecked)
     {
         /// <summary>The line's <see cref="DOCUMENT_ORIGIN"/> (speech corpus), null elsewhere</summary>
         public string? Origin(DocId docId) => origins[docId];
 
         /// <summary>The line's <see cref="DOCUMENT_CONFIDENCE"/> (speech ASR lines), null elsewhere</summary>
         public int? Confidence(DocId docId) => confidences[docId] < 0 ? null : confidences[docId];
+
+        /// <summary>A human line, or one a person has checked (speech corpus)</summary>
+        public bool IsByAPerson(DocId docId) => isChecked[docId] || origins[docId] == "human";
 
         /// <summary>The corpus document ident, CsvLineNumber and created dates of the line
         /// with this docId. The dates are per line: a fragments collection's lines carry
@@ -303,12 +309,13 @@ public class LuceneIndex(IndexWriter indexWriter)
         var endTicks = new long[reader.MaxDoc];
         var origins = new string?[reader.MaxDoc];
         var confidences = new int[reader.MaxDoc];
+        var isChecked = new bool[reader.MaxDoc];
         // one shared string instance per document: ~800 idents across ~100k lines
         var identPool = new Dictionary<Ident, Ident>();
         var fields = new HashSet<string>
         {
             DOCUMENT_IDENT, DOCUMENT_LINE_NUMBER, DOCUMENT_CREATED_START, DOCUMENT_CREATED_END,
-            DOCUMENT_ORIGIN, DOCUMENT_CONFIDENCE
+            DOCUMENT_ORIGIN, DOCUMENT_CONFIDENCE, DOCUMENT_STATUS
         };
         for (DocId docId = 0; docId < reader.MaxDoc; docId++)
         {
@@ -330,9 +337,10 @@ public class LuceneIndex(IndexWriter indexWriter)
             // interned: two values across the speech corpus, none elsewhere
             origins[docId] = document.GetString(DOCUMENT_ORIGIN) is { } origin ? string.Intern(origin) : null;
             confidences[docId] = document.GetInt32(DOCUMENT_CONFIDENCE) ?? -1;
+            isChecked[docId] = document.GetString(DOCUMENT_STATUS) == "checked";
         }
 
-        return new DocumentLookup(idents, lineNumbers, startTicks, endTicks, origins, confidences);
+        return new DocumentLookup(idents, lineNumbers, startTicks, endTicks, origins, confidences, isChecked);
     }
 
 
@@ -644,12 +652,12 @@ public class LuceneIndex(IndexWriter indexWriter)
 
     /// <summary>One document's share of <see cref="ScanLines"/>: its match count, its
     /// matched line count, and the matched lines shown</summary>
-    /// <param name="Confidence">the mean confidence of the matched lines, a human line counting
+    /// <param name="Confidence">the mean confidence of the matched lines, a human or checked line counting
     /// <see cref="HumanConfidence"/></param>
     public sealed record LineScanDocument(Ident Ident, int Count, int MatchedLines, double Confidence,
         List<DocumentLine> Lines);
 
-    /// <summary>A human line's confidence when ranking: above any AI line's</summary>
+    /// <summary>A human or checked line's confidence when ranking: above any AI line's</summary>
     public const int HumanConfidence = 101;
 
     /// <summary>
@@ -689,7 +697,7 @@ public class LuceneIndex(IndexWriter indexWriter)
 
         var documents = byIdent.Select(kvp => new LineScanDocument(kvp.Key,
             kvp.Value.Sum(l => spanCollection.GetCount(l.DocId)), kvp.Value.Count,
-            kvp.Value.Average(l => lookup.Origin(l.DocId) == "human" ? HumanConfidence : lookup.Confidence(l.DocId) ?? 0),
+            kvp.Value.Average(l => lookup.IsByAPerson(l.DocId) ? HumanConfidence : lookup.Confidence(l.DocId) ?? 0),
             shown[kvp.Key].Select(docId =>
             {
                 var stored = reader.Document(docId, fields);
@@ -837,7 +845,7 @@ public class LuceneIndex(IndexWriter indexWriter)
             DOCUMENT_PAGE,
             DOCUMENT_LINE_NUMBER, DOCUMENT_ORIGINAL_MANX, DOCUMENT_ORIGINAL_ENGLISH,
             DOCUMENT_SPEAKER, DOCUMENT_REFERENCE, DOCUMENT_CANONICAL_REFERENCE, DOCUMENT_LANGUAGE,
-            DOCUMENT_ORIGIN, DOCUMENT_CONFIDENCE };
+            DOCUMENT_ORIGIN, DOCUMENT_CONFIDENCE, DOCUMENT_STATUS };
         if (getTranscript)
         {
             fieldsToLoad.Add(SUBTITLE_END);
@@ -864,6 +872,7 @@ public class LuceneIndex(IndexWriter indexWriter)
         Language = document.GetString(DOCUMENT_LANGUAGE),
         Origin = document.GetString(DOCUMENT_ORIGIN),
         Confidence = document.GetInt32(DOCUMENT_CONFIDENCE),
+        Status = document.GetString(DOCUMENT_STATUS),
     };
 
     public long CountManxTerms()

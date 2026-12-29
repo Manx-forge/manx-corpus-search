@@ -190,8 +190,8 @@ public partial class SpeechService
     public record Filter(string? Origin = null, int? MinConfidence = null, string? Platform = null,
         int? MinYear = null, int? MaxYear = null)
     {
-        /// <summary>A line passes on its origin and confidence (human lines have none, and always
-        /// pass a confidence floor), and on its recording's platform and date (undated recordings
+        /// <summary>A line passes on its origin and confidence (human and checked lines have none, and
+        /// always pass a confidence floor), and on its recording's platform and date (undated recordings
         /// pass a date range)</summary>
         internal bool Accepts(SpeechDocument work, string? origin, int? confidence) =>
             (Origin == null || origin == Origin)
@@ -202,7 +202,7 @@ public partial class SpeechService
     }
 
     public record Hit(int LineNumber, string? Manx, string? English, string? Speaker, double? Start, double? End,
-        string? Origin, int? Confidence, IReadOnlyList<HighlightRange>? ManxHighlights,
+        string? Origin, int? Confidence, string? Status, IReadOnlyList<HighlightRange>? ManxHighlights,
         IReadOnlyList<HighlightRange>? EnglishHighlights, int? Time, string? Link);
 
     public record Recording(string Ident, string Name, string? Platform, string? Origin, string? Source,
@@ -211,8 +211,8 @@ public partial class SpeechService
     public record SearchResult(string Query, long NumberOfMatches, int NumberOfLines, int NumberOfRecordings,
         List<Recording> Recordings);
 
-    /// <summary>The recordings whose matched lines are most confident first, human lines above any AI
-    /// line's, then the most matches (at most <paramref name="maxRecordings"/>),
+    /// <summary>The recordings whose matched lines are most confident first, human and checked lines above any
+    /// other AI line's, then the most matches (at most <paramref name="maxRecordings"/>),
     /// each with its first <paramref name="linesPerRecording"/> matched lines</summary>
     public SearchResult Search(string query, SearchOptions options, Filter filter, int maxRecordings = 100,
         int linesPerRecording = 3)
@@ -263,7 +263,7 @@ public partial class SpeechService
             ? work.DeepLink.Replace("{t}", time.Value.ToString(CultureInfo.InvariantCulture))
             : work.LinkStatus == "ok" ? work.Source : null;
         return new Hit(line.CsvLineNumber, line.Manx, line.English, line.Speaker, line.SubStart, line.SubEnd,
-            line.Origin, line.Confidence, line.ManxHighlights, line.EnglishHighlights, time, link);
+            line.Origin, line.Confidence, line.Status, line.ManxHighlights, line.EnglishHighlights, time, link);
     }
 
     /// <summary>When the line's first highlighted Manx word starts: its own time if aligned, else

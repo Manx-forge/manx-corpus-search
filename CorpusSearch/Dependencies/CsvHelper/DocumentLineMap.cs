@@ -12,6 +12,7 @@ public class DocumentLineMap : ClassMap<DocumentLine>
         Map(m => m.Manx);
         Map(m => m.Origin).Optional();
         Map(m => m.Confidence).Optional();
+        Map(m => m.Status).Optional();
         Map(m => m.Page).Optional();
         Map(m => m.Notes).Optional();
         Map(m => m.SubStart).Optional();

@@ -29,8 +29,12 @@ public class DocumentLine
     /// <summary>Speech corpus only: "human" or "asr" (AI-generated). Null elsewhere</summary>
     public string? Origin { get; set; }
 
-    /// <summary>Speech corpus only: an ASR line's confidence, 0-100. Null for human lines</summary>
+    /// <summary>Speech corpus only: an ASR line's confidence, 0-100. Null for human and checked lines</summary>
     public int? Confidence { get; set; }
+
+    /// <summary>Speech corpus only: "checked" once a person has compared the line with its audio. Null in a
+    /// recording without corrections</summary>
+    public string? Status { get; set; }
 
     /// <summary>Speech corpus only: the start time of each whitespace-separated word of
     /// <see cref="Manx"/>, space-separated, "-" where the word is unaligned (words.csv).

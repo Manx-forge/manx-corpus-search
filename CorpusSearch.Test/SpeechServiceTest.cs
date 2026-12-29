@@ -72,6 +72,39 @@ public class SpeechServiceTest
             0,1,moddey,5.20,5.80,aligned
             0,2,beg,5.80,7.00,aligned
             """);
+        // a line a person has checked (corrections.py), one the AI is sure of, and a recording with every line hidden
+        Write("manx_radio/checked/0004", """
+            {"ident": "speech-0004", "name": "Checked", "source": null, "platform": "manx_radio",
+             "origin": "asr", "deep_link": null, "alt_urls": [], "link_status": "no URL recorded"}
+            """, """
+            Segment,Speaker,Manx,SubStart,SubEnd,Origin,Confidence,CutStart,CutEnd,Status
+            0004-001,,Yn Thunnag vane,1.00,3.00,asr,,0.90,3.10,checked
+            0004-002,,laa braew,5.00,6.00,asr,20,4.90,6.10,unchecked
+            """, """
+            line,idx,word,start,end,status
+            0,0,Yn,,,unaligned
+            0,1,Thunnag,1.50,2.00,aligned
+            0,2,vane,2.00,3.00,aligned
+            1,0,laa,5.00,5.50,aligned
+            1,1,braew,5.50,6.00,aligned
+            """);
+        Write("manx_radio/unchecked/0005", """
+            {"ident": "speech-0005", "name": "Unchecked", "source": null, "platform": "manx_radio",
+             "origin": "asr", "deep_link": null, "alt_urls": [], "link_status": "no URL recorded"}
+            """, """
+            Speaker,Manx,SubStart,SubEnd,Origin,Confidence
+            ,thunnag as thunnag,1.00,3.00,asr,99
+            """, """
+            line,idx,word,start,end,status
+            0,0,thunnag,1.00,1.50,aligned
+            0,1,as,1.50,2.00,aligned
+            0,2,thunnag,2.00,3.00,aligned
+            """);
+        Write("manx_radio/hidden/0006", """
+            {"ident": "speech-0006", "name": "Hidden", "source": null, "platform": "manx_radio",
+             "origin": "asr", "deep_link": null, "alt_urls": [], "link_status": "no URL recorded"}
+            """, "Segment,Speaker,Manx,SubStart,SubEnd,Origin,Confidence,CutStart,CutEnd,Status\n",
+            "line,idx,word,start,end,status\n");
         for (var i = 0; i < 10; i++)  // a collection of short utterances, as Common Voice's
         {
             Write($"common_voice/cv/cv-{i}", $$"""
@@ -174,6 +207,27 @@ public class SpeechServiceTest
         Assert.That(result.NumberOfLines, Is.EqualTo(4));
         Assert.That(result.Recordings.Single(x => x.Ident == "speech-0002").Hits.Select(x => x.Confidence),
             Is.EqualTo(new int?[] { 95 }));
+    }
+
+    [Test]
+    public void ACheckedAiLineRanksAsAHumanOneAndIsStillAi()
+    {
+        // above a surer AI line with more matches
+        var result = Search("thunnag");
+        Assert.That(result.Recordings.Select(x => x.Ident), Is.EqualTo(new[] { "speech-0004", "speech-0005" }));
+        Assert.That(result.Recordings.Select(x => x.Hits[0].Status), Is.EqualTo(new[] { "checked", null }));
+        Assert.That(result.Recordings[0].Hits[0].Origin, Is.EqualTo("asr"));
+        Assert.That(Search("thunnag", new SpeechService.Filter(MinConfidence: 100)).Recordings.Select(x => x.Ident),
+            Is.EqualTo(new[] { "speech-0004" }));
+        Assert.That(Search("thunnag", new SpeechService.Filter(Origin: "asr")).NumberOfRecordings, Is.EqualTo(2));
+        Assert.That(Search("thunnag", new SpeechService.Filter(Origin: "human")).NumberOfRecordings, Is.EqualTo(0));
+    }
+
+    [Test]
+    public void AWorkSaysWhichLinesAreChecked()
+    {
+        Assert.That(speech.GetWork("speech-0004")!.Lines.Select(x => x.Status), Is.EqualTo(new[] { "checked", "unchecked" }));
+        Assert.That(speech.GetWork("speech-0006")!.Lines, Is.Empty);
     }
 
     [Test]

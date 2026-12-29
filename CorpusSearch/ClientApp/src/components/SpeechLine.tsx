@@ -10,11 +10,23 @@ export const confidenceBand = (
 ): "green" | "amber" | "red" =>
     confidence >= 90 ? "green" : confidence >= 60 ? "amber" : "red"
 
-/** "Human" or "AI · 87% confidence": every line says who transcribed it (D4,
- * D30). Without a confidence, a plain "AI" (a recording rather than a line) */
-export const OriginBadge = (props: { origin?: Origin; confidence?: number }) =>
+/** "Human", "AI · 87% confidence" or "AI · checked": every line says who
+ * transcribed it (D4, D30), and whether a person has checked an AI one (D65).
+ * Without either, a plain "AI" (a recording rather than a line) */
+export const OriginBadge = (props: {
+    origin?: Origin
+    confidence?: number
+    checked?: boolean
+}) =>
     props.origin == "asr" ? (
-        props.confidence == null ? (
+        props.checked ? (
+            <span
+                className="speech-badge speech-badge-ai"
+                title="AI-generated transcript, checked against the audio by a person"
+            >
+                AI · checked
+            </span>
+        ) : props.confidence == null ? (
             <span
                 className="speech-badge speech-badge-ai"
                 title="AI-generated transcript"
@@ -174,7 +186,11 @@ export const SpeechLine = (props: {
                 )}
             </span>
             <span className="speech-line-origin">
-                <OriginBadge origin={hit.origin} confidence={hit.confidence} />
+                <OriginBadge
+                    origin={hit.origin}
+                    confidence={hit.confidence}
+                    checked={hit.status == "checked"}
+                />
             </span>
         </li>
     )
