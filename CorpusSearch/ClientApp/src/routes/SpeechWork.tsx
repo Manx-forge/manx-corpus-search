@@ -158,7 +158,7 @@ const WorkPage = (props: { workPromise: Promise<Work | "error"> }) => {
                 <dt>Data</dt>
                 <dd>
                     <a href={work.gitHubLink} target="_blank" rel="noreferrer">
-                        View or correct it on GitHub
+                        View it on GitHub
                     </a>
                     {work.corpusWork && (
                         <>
