@@ -132,22 +132,28 @@ const WorkPage = (props: { workPromise: Promise<Work | "error"> }) => {
                 )}
                 <dt>Transcript</dt>
                 <dd>
-                    {origins.has("asr") ? (
-                        <>
-                            <OriginBadge origin="asr" /> AI-generated (
-                            {work.asrModel}). It contains mistakes; each line
-                            shows how confident the model was.
-                        </>
+                    {work.lines.length == 0 ? (
+                        "None yet."
                     ) : (
                         <>
-                            <OriginBadge origin="human" /> Transcribed by a
-                            person
-                            {work.translated &&
-                                `; translated by ${work.translated}`}
-                            .
+                            {origins.has("asr") ? (
+                                <>
+                                    <OriginBadge origin="asr" /> AI-generated (
+                                    {work.asrModel}). It contains mistakes; each
+                                    line shows how confident the model was.
+                                </>
+                            ) : (
+                                <>
+                                    <OriginBadge origin="human" /> Transcribed
+                                    by a person
+                                    {work.translated &&
+                                        `; translated by ${work.translated}`}
+                                    .
+                                </>
+                            )}{" "}
+                            Word timings by forced alignment.
                         </>
-                    )}{" "}
-                    Word timings by forced alignment.
+                    )}
                 </dd>
                 {work.notes && (
                     <>
