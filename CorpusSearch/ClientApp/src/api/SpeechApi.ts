@@ -15,6 +15,8 @@ export type SpeechHit = {
     origin?: Origin
     /** an AI line's confidence, 0-100 */
     confidence?: number
+    /** the confidence of each whitespace-separated word of an AI line's `manx` */
+    wordConfidences?: number[]
     /** whether a person has compared the line with its audio */
     status?: "checked" | "unchecked"
     manxHighlights?: HighlightRange[]

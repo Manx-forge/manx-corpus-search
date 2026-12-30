@@ -126,7 +126,7 @@
     cursor: default;
 }
 
-/* ---- human / AI badge; AI lines coloured by confidence band (D30, D37) ---- */
+/* ---- human / AI badge; AI lines coloured by confidence band (D30, D131) ---- */
 .speech-badge {
     display: inline-block;
     font-size: 11px;
@@ -160,6 +160,36 @@
 .speech-badge-ai.band-red {
     color: #8A2E22;
     background: #F5DBD4;
+}
+
+/* ---- each AI word's confidence, above it on hover or tap; doubtful words underlined ---- */
+.speech-word {
+    position: relative;
+    outline: none;
+}
+
+.speech-word.word-amber {
+    border-bottom: 2px solid #D9A441;
+}
+
+.speech-word.word-red {
+    border-bottom: 2px solid #C0442F;
+}
+
+.speech-word:hover::after,
+.speech-word:focus::after {
+    content: attr(data-confidence);
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1;
+    padding: 0 6px;
+    border-radius: 4px;
+    font: bold 11px/18px var(--font-ui);
+    color: #FFF;
+    background: #33424C;
+    pointer-events: none;
 }
 
 /* ---- recording page ---- */

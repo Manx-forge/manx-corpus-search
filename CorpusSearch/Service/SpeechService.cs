@@ -24,8 +24,8 @@ public partial class SpeechService
 {
     public const string GitHubRepo = "Manx-forge/manx-speech-corpus";
 
-    /// <summary>Confidence bands of ASR lines (D124): green at 90 and above, amber from 80</summary>
-    public const int Green = 90, Amber = 80;
+    /// <summary>Confidence bands of ASR lines (D131): green at 80 and above, amber from 60</summary>
+    public const int Green = 80, Amber = 60;
 
     private readonly LuceneIndex index = LuceneIndex.GetInstance();
     private readonly Searcher searcher;
@@ -202,7 +202,7 @@ public partial class SpeechService
     }
 
     public record Hit(int LineNumber, string? Manx, string? English, string? Speaker, double? Start, double? End,
-        string? Origin, int? Confidence, string? Status, IReadOnlyList<HighlightRange>? ManxHighlights,
+        string? Origin, int? Confidence, int[]? WordConfidences, string? Status, IReadOnlyList<HighlightRange>? ManxHighlights,
         IReadOnlyList<HighlightRange>? EnglishHighlights, int? Time, string? Link);
 
     public record Recording(string Ident, string Name, string? Platform, string? Origin, string? Source,
@@ -263,7 +263,7 @@ public partial class SpeechService
             ? work.DeepLink.Replace("{t}", time.Value.ToString(CultureInfo.InvariantCulture))
             : work.LinkStatus == "ok" ? work.Source : null;
         return new Hit(line.CsvLineNumber, line.Manx, line.English, line.Speaker, line.SubStart, line.SubEnd,
-            line.Origin, line.Confidence, line.Status, line.ManxHighlights, line.EnglishHighlights, time, link);
+            line.Origin, line.Confidence, line.WordConfidences?.Split(' ').Select(int.Parse).ToArray(), line.Status, line.ManxHighlights, line.EnglishHighlights, time, link);
     }
 
     /// <summary>When the line's first highlighted Manx word starts: its own time if aligned, else

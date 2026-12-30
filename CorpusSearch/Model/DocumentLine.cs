@@ -42,6 +42,11 @@ public class DocumentLine
     [JsonIgnore]
     public string? WordStarts { get; set; }
 
+    /// <summary>Speech corpus only: the confidence (0-100) of each word of an AI line's <see cref="Manx"/>,
+    /// space-separated as <see cref="WordStarts"/>. Null for a human or checked line</summary>
+    [JsonIgnore]
+    public string? WordConfidences { get; set; }
+
     /// <summary>The line's verse/chapter reference ("MS 1 Thessalonians 2.16",
     /// "CAB. II."): metadata like <see cref="Speaker"/>, kept out of the Manx
     /// token stream but searchable through its own index field</summary>

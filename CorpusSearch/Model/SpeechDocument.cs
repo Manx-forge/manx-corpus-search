@@ -64,6 +64,7 @@ public class SpeechDocument : OpenSourceDocument
     {
         var lines = base.LoadLocalFile();
         var starts = lines.Select(_ => new List<string>()).ToList();
+        var confidences = lines.Select(_ => new List<string>()).ToList();
         using (var reader = new StreamReader(Path.Combine(LocationOnDisk ?? "", "words.csv")))
         using (var csv = new CsvReader(reader, CultureInfo.InvariantCulture))
         {
@@ -71,13 +72,20 @@ public class SpeechDocument : OpenSourceDocument
             csv.ReadHeader();
             while (csv.Read())
             {
+                var line = csv.GetField<int>("line");
                 var start = csv.GetField("start");
-                starts[csv.GetField<int>("line")].Add(string.IsNullOrEmpty(start) ? "-" : start);
+                starts[line].Add(string.IsNullOrEmpty(start) ? "-" : start);
+                if (csv.TryGetField<string>("confidence", out var confidence) && !string.IsNullOrEmpty(confidence))
+                {
+                    confidences[line].Add(confidence);
+                }
             }
         }
         for (var i = 0; i < lines.Count; i++)
         {
             lines[i].WordStarts = string.Join(' ', starts[i]);
+            // every word of a line has one, or none does (export.py check)
+            lines[i].WordConfidences = confidences[i].Count > 0 ? string.Join(' ', confidences[i]) : null;
         }
         return lines;
     }

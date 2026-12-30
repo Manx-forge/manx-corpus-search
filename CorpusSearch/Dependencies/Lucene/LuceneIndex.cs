@@ -82,6 +82,8 @@ public class LuceneIndex(IndexWriter indexWriter)
     public const string DOCUMENT_CONFIDENCE = "confidence";
     /// <summary>Speech corpus only: per-word start times (<see cref="DocumentLine.WordStarts"/>). Stored, not indexed</summary>
     public const string DOCUMENT_WORD_STARTS = "word_starts";
+    /// <summary>Speech corpus only: per-word confidences (<see cref="DocumentLine.WordConfidences"/>). Stored, not indexed</summary>
+    public const string DOCUMENT_WORD_CONFIDENCES = "word_confidences";
 
     /// <summary>Whether the field preserves case (so its analyzer must not case-fold)</summary>
     internal static bool IsCasedField(string field) => field is DOCUMENT_CASED_MANX or DOCUMENT_CASED_ENGLISH;
@@ -190,6 +192,7 @@ public class LuceneIndex(IndexWriter indexWriter)
             AddField(DOCUMENT_STATUS, line.Status);
             line.Confidence?.Let(confidence => doc.Add(new Int32Field(DOCUMENT_CONFIDENCE, confidence, Field.Store.YES)));
             line.WordStarts?.Let(starts => doc.Add(new StoredField(DOCUMENT_WORD_STARTS, starts)));
+            line.WordConfidences?.Let(confidences => doc.Add(new StoredField(DOCUMENT_WORD_CONFIDENCES, confidences)));
             if (!string.IsNullOrWhiteSpace(line.Reference))
             {
                 // tokenized and stored: searchable via its own analyzer, returned for display
@@ -845,7 +848,7 @@ public class LuceneIndex(IndexWriter indexWriter)
             DOCUMENT_PAGE,
             DOCUMENT_LINE_NUMBER, DOCUMENT_ORIGINAL_MANX, DOCUMENT_ORIGINAL_ENGLISH,
             DOCUMENT_SPEAKER, DOCUMENT_REFERENCE, DOCUMENT_CANONICAL_REFERENCE, DOCUMENT_LANGUAGE,
-            DOCUMENT_ORIGIN, DOCUMENT_CONFIDENCE, DOCUMENT_STATUS };
+            DOCUMENT_ORIGIN, DOCUMENT_CONFIDENCE, DOCUMENT_WORD_CONFIDENCES, DOCUMENT_STATUS };
         if (getTranscript)
         {
             fieldsToLoad.Add(SUBTITLE_END);
@@ -872,6 +875,7 @@ public class LuceneIndex(IndexWriter indexWriter)
         Language = document.GetString(DOCUMENT_LANGUAGE),
         Origin = document.GetString(DOCUMENT_ORIGIN),
         Confidence = document.GetInt32(DOCUMENT_CONFIDENCE),
+        WordConfidences = document.GetString(DOCUMENT_WORD_CONFIDENCES),
         Status = document.GetString(DOCUMENT_STATUS),
     };
 

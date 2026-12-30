@@ -231,6 +231,14 @@ public class SpeechServiceTest
     }
 
     [Test]
+    public void AnAiLineHasTheConfidenceOfEachWord()
+    {
+        Assert.That(Search("goll").Recordings.Single().Hits.Single().WordConfidences, Is.EqualTo(new int?[] { 97, 98, 90 }));
+        Assert.That(speech.GetWork("speech-0002")!.Lines[1].WordConfidences, Is.EqualTo(new int?[] { 55, 25 }));
+        Assert.That(speech.GetWork("speech-0001")!.Lines[0].WordConfidences, Is.Null, "a human line has none");
+    }
+
+    [Test]
     public void FiltersByPlatformAndDate()
     {
         Assert.That(Search("moddey", new SpeechService.Filter(Platform: "clilstore")).NumberOfRecordings,

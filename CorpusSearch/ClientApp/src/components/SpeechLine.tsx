@@ -1,14 +1,15 @@
+import { Fragment } from "react"
 import { HighlightRange } from "../api/SearchApi"
 import { formatTime, Origin, SpeechHit } from "../api/SpeechApi"
 import { CONFIDENCE_TEXT } from "./confidenceText"
-import { markChunks } from "./LineText"
+import { markChunks, segmentChunks } from "./LineText"
 import "../routes/Speech.css"
 
-/** Confidence bands of AI lines (D124) */
+/** Confidence bands of AI lines (D131) */
 export const confidenceBand = (
     confidence: number,
 ): "green" | "amber" | "red" =>
-    confidence >= 90 ? "green" : confidence >= 80 ? "amber" : "red"
+    confidence >= 80 ? "green" : confidence >= 60 ? "amber" : "red"
 
 /** What the percentage on an AI line means, for whoever wants to know */
 export const ConfidenceNote = () => (
@@ -115,16 +116,58 @@ export const Highlighted = (props: {
     highlights?: HighlightRange[]
 }) => <>{markChunks(props.text ?? "", props.highlights ?? [])}</>
 
+/** An AI line's words, each with its confidence on pointing at or tapping it;
+ * doubtful ones are underlined in their band's colour (D132) */
+const ConfidentWords = (props: {
+    text: string
+    highlights?: HighlightRange[]
+    /** one for each word of `text`; the "…" of an excerpt is not a word */
+    confidences: number[]
+}) => {
+    let word = 0
+    let start = 0
+    return (
+        <>
+            {props.text.split(/(\s+)/).map((part, key) => {
+                const chunks = segmentChunks(
+                    props.highlights ?? [],
+                    start,
+                    part.length,
+                )
+                start += part.length
+                const marked = markChunks(part, chunks)
+                const confidence =
+                    part.trim() == "" || part == "…"
+                        ? undefined
+                        : props.confidences[word++]
+                return confidence == null ? (
+                    <Fragment key={key}>{marked}</Fragment>
+                ) : (
+                    <span
+                        key={key}
+                        className={`speech-word word-${confidenceBand(confidence)}`}
+                        tabIndex={-1} // a tap focuses it, where there is no hover
+                        data-confidence={`${confidence}%`}
+                    >
+                        {marked}
+                    </span>
+                )
+            })}
+        </>
+    )
+}
+
 /** A long line cut to its first match with `words` words either side ("… ta
  * mee goll …"), the highlights inside the cut moved to match; a line without
- * highlights is kept. (The time link lands on that first match.) */
+ * highlights is kept. (The time link lands on that first match.) `from` is the
+ * index of the first word kept. */
 export const excerpt = (
     text: string,
     highlights: HighlightRange[] | undefined,
     words: number,
-): { text: string; highlights?: HighlightRange[] } => {
+): { text: string; highlights?: HighlightRange[]; from: number } => {
     if (!highlights?.length) {
-        return { text, highlights }
+        return { text, highlights, from: 0 }
     }
     const tokens = [...text.matchAll(/\S+/g)].map((m) => ({
         start: m.index,
@@ -135,11 +178,12 @@ export const excerpt = (
     const from = Math.max(0, first - words)
     const to = Math.min(tokens.length - 1, last + words)
     if (first < 0 || (from == 0 && to == tokens.length - 1)) {
-        return { text, highlights }
+        return { text, highlights, from: 0 }
     }
     const before = from > 0 ? "… " : ""
     const shift = before.length - tokens[from].start
     return {
+        from,
         text:
             before +
             text.slice(tokens[from].start, tokens[to].end) +
@@ -165,7 +209,7 @@ export const SpeechLine = (props: {
     const { hit, context } = props
     const manx = context
         ? excerpt(hit.manx, hit.manxHighlights, context)
-        : { text: hit.manx, highlights: hit.manxHighlights }
+        : { text: hit.manx, highlights: hit.manxHighlights, from: 0 }
     const english =
         context && hit.english
             ? excerpt(hit.english, hit.englishHighlights, context)
@@ -185,10 +229,18 @@ export const SpeechLine = (props: {
                     <span className="speech-speaker">{hit.speaker}</span>
                 )}
                 <span className="speech-manx">
-                    <Highlighted
-                        text={manx.text}
-                        highlights={manx.highlights}
-                    />
+                    {hit.wordConfidences ? (
+                        <ConfidentWords
+                            text={manx.text}
+                            highlights={manx.highlights}
+                            confidences={hit.wordConfidences.slice(manx.from)}
+                        />
+                    ) : (
+                        <Highlighted
+                            text={manx.text}
+                            highlights={manx.highlights}
+                        />
+                    )}
                 </span>
                 {props.showEnglish && hit.english && (
                     <span className="speech-english">

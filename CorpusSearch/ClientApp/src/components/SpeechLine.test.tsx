@@ -23,11 +23,11 @@ const hit: SpeechHit = {
 }
 
 describe("confidenceBand", () => {
-    it("bands AI confidence as calibrated (D124)", () => {
-        expect(confidenceBand(90)).toBe("green")
-        expect(confidenceBand(89)).toBe("amber")
-        expect(confidenceBand(80)).toBe("amber")
-        expect(confidenceBand(79)).toBe("red")
+    it("bands AI confidence as calibrated (D131)", () => {
+        expect(confidenceBand(80)).toBe("green")
+        expect(confidenceBand(79)).toBe("amber")
+        expect(confidenceBand(60)).toBe("amber")
+        expect(confidenceBand(59)).toBe("red")
     })
 })
 
@@ -104,6 +104,56 @@ describe("SpeechLine", () => {
         )
         expect(screen.queryByRole("link")).toBeNull()
         screen.getByText("1:15")
+    })
+})
+
+describe("the confidence of each AI word", () => {
+    const words = (over: Partial<SpeechHit>, context?: number) => {
+        const { container } = render(
+            <SpeechLine
+                hit={{ ...hit, wordConfidences: [95, 41, 79, 80], ...over }}
+                seekable={true}
+                showEnglish={false}
+                context={context}
+            />,
+        )
+        const spans = [...container.querySelectorAll(".speech-word")]
+        return {
+            container,
+            shown: spans.map(
+                (w) =>
+                    `${w.textContent} ${w.getAttribute("data-confidence")} ${w.className.split("word-")[1]}`,
+            ),
+        }
+    }
+
+    it("is on the word, in its band, with the match still highlighted", () => {
+        const { container, shown } = words({})
+        expect(shown).toEqual([
+            "va 95% green",
+            "moddey 41% red",
+            "mooar 79% amber",
+            "echey 80% green",
+        ])
+        expect(container.querySelector("mark")?.textContent).toBe("moddey")
+        expect(container.querySelector(".speech-manx")?.textContent).toBe(
+            hit.manx,
+        )
+    })
+
+    it("stays with its word when a long line is cut", () => {
+        const { shown } = words({ manxHighlights: [{ start: 10, end: 15 }] }, 1)
+        expect(shown).toEqual([
+            "moddey 41% red",
+            "mooar 79% amber",
+            "echey 80% green",
+        ])
+    })
+
+    it("is absent from human lines", () => {
+        expect(
+            words({ origin: "human", wordConfidences: undefined }).shown,
+        ).toEqual([])
     })
 })
 
