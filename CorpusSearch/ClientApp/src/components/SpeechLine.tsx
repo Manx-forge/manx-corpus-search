@@ -1,14 +1,28 @@
 import { HighlightRange } from "../api/SearchApi"
 import { formatTime, Origin, SpeechHit } from "../api/SpeechApi"
+import { CONFIDENCE_TEXT } from "./confidenceText"
 import { markChunks } from "./LineText"
 import "../routes/Speech.css"
 
-/** Confidence bands of AI lines (D37): calibrated so green ≈ 7%, amber ≈ 19%
- * and red ≈ 34% word error rate */
+/** Confidence bands of AI lines (D124) */
 export const confidenceBand = (
     confidence: number,
 ): "green" | "amber" | "red" =>
-    confidence >= 90 ? "green" : confidence >= 60 ? "amber" : "red"
+    confidence >= 90 ? "green" : confidence >= 80 ? "amber" : "red"
+
+/** What the percentage on an AI line means, for whoever wants to know */
+export const ConfidenceNote = () => (
+    <details className="confidence-note">
+        <summary>
+            {CONFIDENCE_TEXT.question.en}
+            {CONFIDENCE_TEXT.question.gv && ` · ${CONFIDENCE_TEXT.question.gv}`}
+        </summary>
+        <p>{CONFIDENCE_TEXT.answer.en}</p>
+        {CONFIDENCE_TEXT.answer.gv && (
+            <p lang="gv">{CONFIDENCE_TEXT.answer.gv}</p>
+        )}
+    </details>
+)
 
 /** "Human", "AI · 87% confidence" or "AI · checked": every line says who
  * transcribed it (D4, D30), and whether a person has checked an AI one (D65).

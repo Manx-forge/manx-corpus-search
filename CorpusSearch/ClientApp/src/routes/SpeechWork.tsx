@@ -4,7 +4,11 @@ import { Suspense, use, useEffect, useMemo, useRef } from "react"
 import { Link, useParams } from "react-router-dom"
 import { CircularProgress } from "@mui/material"
 import YouTuber, { Player } from "../components/YouTuber"
-import { OriginBadge, SpeechLine } from "../components/SpeechLine"
+import {
+    ConfidenceNote,
+    OriginBadge,
+    SpeechLine,
+} from "../components/SpeechLine"
 import {
     formatTime,
     getSpeechWork,
@@ -139,8 +143,7 @@ const WorkPage = (props: { workPromise: Promise<Work | "error"> }) => {
                             {origins.has("asr") ? (
                                 <>
                                     <OriginBadge origin="asr" /> AI-generated (
-                                    {work.asrModel}). It contains mistakes; each
-                                    line shows how confident the model was.
+                                    {work.asrModel}). It contains mistakes.
                                 </>
                             ) : (
                                 <>
@@ -154,6 +157,7 @@ const WorkPage = (props: { workPromise: Promise<Work | "error"> }) => {
                             {work.punctuationModel &&
                                 "Punctuation and capitals were added automatically. "}
                             Word timings by forced alignment.
+                            {origins.has("asr") && <ConfidenceNote />}
                         </>
                     )}
                 </dd>

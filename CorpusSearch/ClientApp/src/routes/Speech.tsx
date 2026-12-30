@@ -14,7 +14,7 @@ import { Link, useSearchParams } from "react-router-dom"
 import { CircularProgress } from "@mui/material"
 import { SearchBar } from "../components/SearchBar"
 import { ManxEnglishSelector } from "../components/ManxEnglishSelector"
-import { SpeechLine } from "../components/SpeechLine"
+import { ConfidenceNote, SpeechLine } from "../components/SpeechLine"
 import { playable, SpeechPlayer } from "../components/SpeechPlayer"
 import { defaultSearchOptions } from "../api/SearchOptions"
 import { MAX_QUERY_LENGTH } from "../api/SearchApi"
@@ -238,8 +238,9 @@ const SpeechIntro = (props: {
             )}
             <div className="speech-intro-note">
                 Lines marked <b>AI</b> were transcribed by speech recognition
-                and contain mistakes: the percentage is how sure it was. Missing
-                a recording? <Link to="/contribute">Contribute it</Link>.
+                and contain mistakes. Missing a recording?{" "}
+                <Link to="/contribute">Contribute it</Link>.
+                <ConfidenceNote />
             </div>
         </div>
     )

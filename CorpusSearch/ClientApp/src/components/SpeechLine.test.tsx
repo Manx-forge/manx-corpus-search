@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
-import { confidenceBand, excerpt, OriginBadge, SpeechLine } from "./SpeechLine"
+import {
+    confidenceBand,
+    ConfidenceNote,
+    excerpt,
+    OriginBadge,
+    SpeechLine,
+} from "./SpeechLine"
 import { formatTime, SpeechHit, youTubeId } from "../api/SpeechApi"
 
 afterEach(cleanup)
@@ -17,11 +23,21 @@ const hit: SpeechHit = {
 }
 
 describe("confidenceBand", () => {
-    it("bands AI confidence as calibrated (D37)", () => {
+    it("bands AI confidence as calibrated (D124)", () => {
         expect(confidenceBand(90)).toBe("green")
         expect(confidenceBand(89)).toBe("amber")
-        expect(confidenceBand(60)).toBe("amber")
-        expect(confidenceBand(59)).toBe("red")
+        expect(confidenceBand(80)).toBe("amber")
+        expect(confidenceBand(79)).toBe("red")
+    })
+})
+
+describe("ConfidenceNote", () => {
+    it("says what confidence means, and what it cannot show", () => {
+        const { container } = render(<ConfidenceNote />)
+        screen.getByText("What does the percentage mean?")
+        expect(container.textContent).toContain("words are likely to be right")
+        expect(container.textContent).toContain("missed")
+        expect(container.textContent).toContain("Manx Radio")
     })
 })
 

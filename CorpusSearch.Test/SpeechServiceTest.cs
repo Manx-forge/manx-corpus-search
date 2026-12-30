@@ -53,12 +53,12 @@ public class SpeechServiceTest
             ,ta'n moddey goll,0.50,2.00,asr,95
             ,moddey elley,40.00,41.00,asr,40
             """, """
-            line,idx,word,start,end,status
-            0,0,ta'n,0.50,0.80,aligned
-            0,1,moddey,0.80,1.40,aligned
-            0,2,goll,1.40,2.00,aligned
-            1,0,moddey,40.00,40.50,aligned
-            1,1,elley,40.50,41.00,aligned
+            line,idx,word,start,end,status,confidence
+            0,0,ta'n,0.50,0.80,aligned,97
+            0,1,moddey,0.80,1.40,aligned,98
+            0,2,goll,1.40,2.00,aligned,90
+            1,0,moddey,40.00,40.50,aligned,55
+            1,1,elley,40.50,41.00,aligned,25
             """);
         Write("clilstore/misc/0003", """
             {"ident": "speech-0003", "name": "Clilstore reading", "source": "https://clilstore.eu/page",

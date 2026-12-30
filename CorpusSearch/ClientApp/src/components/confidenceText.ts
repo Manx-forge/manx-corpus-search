@@ -1,0 +1,12 @@
+/** What confidence means (D118, D120, D121), in English and Manx. An empty Manx
+ * text is not shown */
+export const CONFIDENCE_TEXT = {
+    question: { en: "What does the percentage mean?", gv: "" },
+    answer: {
+        en:
+            "It is how many of a line's words are likely to be right, judged against recordings that people have transcribed: " +
+            "at 80%, about 8 words in 10. It says nothing about words the computer missed: about 1 in 100 in green lines, and 1 in 20 " +
+            "in red ones. It could not be tested on Manx Radio, so treat it with more care there.",
+        gv: "",
+    },
+}

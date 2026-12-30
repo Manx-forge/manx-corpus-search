@@ -9,6 +9,14 @@
     color: var(--c-secondary);
 }
 
+.confidence-note summary {
+    cursor: pointer;
+}
+
+.confidence-note p {
+    margin: 6px 0 0;
+}
+
 /* ---- results: one card per recording, its matched lines inside ---- */
 .speech-results {
     list-style: none;
