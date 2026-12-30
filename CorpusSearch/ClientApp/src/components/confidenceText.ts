@@ -5,8 +5,8 @@ export const CONFIDENCE_TEXT = {
     answer: {
         en:
             "It is how many of a line's words are likely to be right, judged against recordings that people have transcribed: " +
-            "at 80%, about 8 words in 10. It says nothing about words the computer missed: about 1 in 100 in green lines, and 1 in 20 " +
-            "in red ones. It could not be tested on Manx Radio, so treat it with more care there.",
+            "at 80%, about 8 words in 10. It says nothing about words the computer missed: 2 to 5 in 100 in most of our tests, but " +
+            "nearly half in old interviews. It could not be tested on Manx Radio, so treat it with more care there.",
         gv: "",
     },
 }
