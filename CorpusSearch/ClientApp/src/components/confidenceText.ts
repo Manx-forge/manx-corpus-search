@@ -1,4 +1,4 @@
-/** What confidence means (D118, D120, D121), in English and Manx. An empty Manx
+/** What confidence means (D119, D121, D122), in English and Manx. An empty Manx
  * text is not shown */
 export const CONFIDENCE_TEXT = {
     question: { en: "What does the percentage mean?", gv: "" },

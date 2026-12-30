@@ -5,7 +5,7 @@ import { CONFIDENCE_TEXT } from "./confidenceText"
 import { markChunks, segmentChunks } from "./LineText"
 import "../routes/Speech.css"
 
-/** Confidence bands of AI lines (D131) */
+/** Confidence bands of AI lines (D132) */
 export const confidenceBand = (
     confidence: number,
 ): "green" | "amber" | "red" =>
@@ -117,7 +117,7 @@ export const Highlighted = (props: {
 }) => <>{markChunks(props.text ?? "", props.highlights ?? [])}</>
 
 /** An AI line's words, each with its confidence on pointing at or tapping it;
- * doubtful ones are shaded in their band's colour (D132) */
+ * doubtful ones are shaded in their band's colour (D133) */
 const ConfidentWords = (props: {
     text: string
     highlights?: HighlightRange[]

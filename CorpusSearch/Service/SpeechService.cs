@@ -24,7 +24,7 @@ public partial class SpeechService
 {
     public const string GitHubRepo = "Manx-forge/manx-speech-corpus";
 
-    /// <summary>Confidence bands of ASR lines (D131): green at 80 and above, amber from 60</summary>
+    /// <summary>Confidence bands of ASR lines (D132): green at 80 and above, amber from 60</summary>
     public const int Green = 80, Amber = 60;
 
     private readonly LuceneIndex index = LuceneIndex.GetInstance();

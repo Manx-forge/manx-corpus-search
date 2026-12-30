@@ -23,7 +23,7 @@ const hit: SpeechHit = {
 }
 
 describe("confidenceBand", () => {
-    it("bands AI confidence as calibrated (D131)", () => {
+    it("bands AI confidence as calibrated (D132)", () => {
         expect(confidenceBand(80)).toBe("green")
         expect(confidenceBand(79)).toBe("amber")
         expect(confidenceBand(60)).toBe("amber")
