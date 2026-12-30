@@ -47,7 +47,7 @@ public class SpeechServiceTest
         Write("manx_radio/podcast/0002", """
             {"ident": "speech-0002", "name": "Abbyr Shen Reesht", "source": "https://example.org/episode",
              "platform": "manx_radio", "origin": "asr", "deep_link": "https://example.org/episode.mp3#t={t}",
-             "alt_urls": [], "link_status": "ok", "duration": 60.0, "asr_model": "whisper"}
+             "alt_urls": [], "link_status": "ok", "duration": 60.0, "asr_model": "whisper", "punctuation_model": "manx-punctuation"}
             """, """
             Speaker,Manx,SubStart,SubEnd,Origin,Confidence
             ,ta'n moddey goll,0.50,2.00,asr,95
@@ -248,6 +248,8 @@ public class SpeechServiceTest
         Assert.That(work.Lines[0].Link, Is.EqualTo("https://www.youtube.com/watch?v=abcdefghijk&t=9s"));
         Assert.That(work.GitHubLink,
             Is.EqualTo("https://github.com/Manx-forge/manx-speech-corpus/tree/main/OpenData/youtube/demo/0001"));
+        Assert.That(work.PunctuationModel, Is.Null);
+        Assert.That(speech.GetWork("speech-0002")!.PunctuationModel, Is.EqualTo("manx-punctuation"));
         Assert.That(speech.GetWork("speech-9999"), Is.Null);
     }
 

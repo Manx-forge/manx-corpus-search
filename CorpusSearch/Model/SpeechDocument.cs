@@ -46,6 +46,10 @@ public class SpeechDocument : OpenSourceDocument
     [JsonProperty("asr_model")]
     public string? AsrModel { get; set; }
 
+    /// <summary>What added the punctuation and capitals, if a machine did</summary>
+    [JsonProperty("punctuation_model")]
+    public string? PunctuationModel { get; set; }
+
     /// <summary>From the text corpus's manifest, for a recording it holds too</summary>
     public string? Author { get; set; }
 

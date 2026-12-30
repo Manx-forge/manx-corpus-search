@@ -72,6 +72,7 @@ export type SpeechWork = {
     author?: string
     translated?: string
     asrModel?: string
+    punctuationModel?: string
     corpusWork?: string
     gitHubLink: string
     lines: SpeechHit[]

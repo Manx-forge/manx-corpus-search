@@ -236,7 +236,7 @@ public partial class SpeechService
     public record Work(string Ident, string Name, string? Platform, string? Origin, string? Source,
         List<string> AltUrls, string? LinkStatus, bool Seekable, double? Duration, DateTime? CreatedCircaStart,
         DateTime? CreatedCircaEnd, string? Notes, string? Author, string? Translated, string? AsrModel,
-        string? CorpusWork, string GitHubLink, List<Hit> Lines);
+        string? PunctuationModel, string? CorpusWork, string GitHubLink, List<Hit> Lines);
 
     /// <summary>A recording's whole transcript, each line linked at its start</summary>
     public Work? GetWork(string ident)
@@ -249,7 +249,7 @@ public partial class SpeechService
         var folder = Path.GetRelativePath(root, work.LocationOnDisk ?? root).Replace('\\', '/');
         return new Work(work.Ident, work.Name, work.Platform, work.Origin, work.Source, work.AltUrls, work.LinkStatus,
             work.DeepLink != null, work.Duration, work.CreatedCircaStart, work.CreatedCircaEnd, work.Notes,
-            work.Author, work.Translated, work.AsrModel, work.CorpusWork,
+            work.Author, work.Translated, work.AsrModel, work.PunctuationModel, work.CorpusWork,
             $"https://github.com/{GitHubRepo}/tree/main/OpenData/{Uri.EscapeDataString(folder).Replace("%2F", "/")}",
             lines);
     }

@@ -151,6 +151,8 @@ const WorkPage = (props: { workPromise: Promise<Work | "error"> }) => {
                                     .
                                 </>
                             )}{" "}
+                            {work.punctuationModel &&
+                                "Punctuation and capitals were added automatically. "}
                             Word timings by forced alignment.
                         </>
                     )}
