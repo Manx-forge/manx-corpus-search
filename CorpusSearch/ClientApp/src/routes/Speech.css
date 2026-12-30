@@ -162,18 +162,21 @@
     background: #F5DBD4;
 }
 
-/* ---- each AI word's confidence, above it on hover or tap; doubtful words underlined ---- */
+/* ---- each AI word's confidence, above it on hover or tap; doubtful words tinted ---- */
 .speech-word {
     position: relative;
     outline: none;
+    border-radius: 4px;
+    padding: 1px;
+    margin: 0 -1px; /* the tint reaches past the word without moving the text */
 }
 
 .speech-word.word-amber {
-    border-bottom: 2px solid #D9A441;
+    background: #F9E3B0;
 }
 
 .speech-word.word-red {
-    border-bottom: 2px solid #C0442F;
+    background: #F7CFC6;
 }
 
 .speech-word:hover::after,

@@ -117,7 +117,7 @@ export const Highlighted = (props: {
 }) => <>{markChunks(props.text ?? "", props.highlights ?? [])}</>
 
 /** An AI line's words, each with its confidence on pointing at or tapping it;
- * doubtful ones are underlined in their band's colour (D132) */
+ * doubtful ones are shaded in their band's colour (D132) */
 const ConfidentWords = (props: {
     text: string
     highlights?: HighlightRange[]
