@@ -46,7 +46,9 @@ describe("OriginBadge", () => {
         const { container } = render(
             <OriginBadge origin="asr" confidence={95} />,
         )
-        expect(screen.getByText("AI · 95%").title).toBe("95% confidence")
+        expect(
+            screen.getByText("AI · 95%").getAttribute("data-confidence"),
+        ).toBe("95% confidence")
         expect(container.querySelector(".band-green")).not.toBeNull()
     })
 

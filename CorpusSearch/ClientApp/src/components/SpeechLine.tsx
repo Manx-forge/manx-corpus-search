@@ -51,7 +51,8 @@ export const OriginBadge = (props: {
         ) : (
             <span
                 className={`speech-badge speech-badge-ai band-${confidenceBand(props.confidence)}`}
-                title={`${props.confidence}% confidence`}
+                data-confidence={`${props.confidence}% confidence`}
+                tabIndex={0}
             >
                 AI · {props.confidence}%
             </span>
