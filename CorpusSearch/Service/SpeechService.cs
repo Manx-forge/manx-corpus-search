@@ -203,7 +203,7 @@ public partial class SpeechService
 
     public record Hit(int LineNumber, string? Manx, string? English, string? Speaker, double? Start, double? End,
         string? Origin, int? Confidence, int[]? WordConfidences, string? Status, IReadOnlyList<HighlightRange>? ManxHighlights,
-        IReadOnlyList<HighlightRange>? EnglishHighlights, int? Time, string? Link);
+        IReadOnlyList<HighlightRange>? EnglishHighlights, int? Time, string? Link, string? Language);
 
     public record Recording(string Ident, string Name, string? Platform, string? Origin, string? Source,
         DateTime? Date, string? LinkStatus, bool Seekable, int Count, int MatchedLines, List<Hit> Hits);
@@ -263,7 +263,7 @@ public partial class SpeechService
             ? work.DeepLink.Replace("{t}", time.Value.ToString(CultureInfo.InvariantCulture))
             : work.LinkStatus == "ok" ? work.Source : null;
         return new Hit(line.CsvLineNumber, line.Manx, line.English, line.Speaker, line.SubStart, line.SubEnd,
-            line.Origin, line.Confidence, line.WordConfidences?.Split(' ').Select(int.Parse).ToArray(), line.Status, line.ManxHighlights, line.EnglishHighlights, time, link);
+            line.Origin, line.Confidence, line.WordConfidences?.Split(' ').Select(int.Parse).ToArray(), line.Status, line.ManxHighlights, line.EnglishHighlights, time, link, line.Language);
     }
 
     /// <summary>When the line's first highlighted Manx word starts: its own time if aligned, else

@@ -10,6 +10,8 @@ export type SpeechHit = {
     manx: string
     english?: string
     speaker?: string
+    /** "en" or "mixed" where the line is not simply Manx */
+    language?: string
     start?: number
     end?: number
     origin?: Origin

@@ -32,9 +32,17 @@ export const OriginBadge = (props: {
     origin?: Origin
     confidence?: number
     checked?: boolean
+    language?: string
 }) =>
     props.origin == "asr" ? (
-        props.checked ? (
+        props.language == "en" ? (
+            <span
+                className="speech-badge speech-badge-ai"
+                title="AI-generated transcript of spoken English"
+            >
+                AI · English
+            </span>
+        ) : props.checked ? (
             <span
                 className="speech-badge speech-badge-ai"
                 title="AI-generated transcript, checked against the audio by a person"
@@ -205,6 +213,8 @@ export const SpeechLine = (props: {
     showEnglish: boolean
     /** search results: cut long lines to the matches and this many words either side */
     context?: number
+    /** a recording's page: the same person as the line before, so not named again (D140) */
+    sameSpeaker?: boolean
 }) => {
     const { hit, context } = props
     const manx = context
@@ -225,7 +235,7 @@ export const SpeechLine = (props: {
                 />
             </span>
             <span className="speech-line-text">
-                {hit.speaker && (
+                {hit.speaker && !props.sameSpeaker && (
                     <span className="speech-speaker">{hit.speaker}</span>
                 )}
                 <span className="speech-manx">
@@ -256,6 +266,7 @@ export const SpeechLine = (props: {
                     origin={hit.origin}
                     confidence={hit.confidence}
                     checked={hit.status == "checked"}
+                    language={hit.language}
                 />
             </span>
         </li>

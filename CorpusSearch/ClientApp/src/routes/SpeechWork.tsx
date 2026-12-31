@@ -207,13 +207,16 @@ const WorkPage = (props: { workPromise: Promise<Work | "error"> }) => {
                 </p>
             )}
             <ul className="speech-lines speech-transcript">
-                {work.lines.map((hit) => (
+                {work.lines.map((hit, i) => (
                     <SpeechLine
                         key={hit.lineNumber}
                         hit={hit}
                         seekable={work.seekable}
                         showEnglish={hasEnglish}
                         onSeek={seek}
+                        sameSpeaker={
+                            i > 0 && work.lines[i - 1].speaker == hit.speaker
+                        }
                     />
                 ))}
             </ul>
