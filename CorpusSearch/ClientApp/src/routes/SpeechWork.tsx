@@ -1,6 +1,6 @@
 import "./Speech.css"
 
-import { Suspense, use, useEffect, useMemo, useRef } from "react"
+import { Fragment, Suspense, use, useEffect, useMemo, useRef } from "react"
 import { Link, useParams } from "react-router-dom"
 import { CircularProgress } from "@mui/material"
 import YouTuber, { Player } from "../components/YouTuber"
@@ -84,6 +84,7 @@ const WorkPage = (props: { workPromise: Promise<Work | "error"> }) => {
                 }
               : undefined
     const hasEnglish = work.lines.some((x) => x.english)
+    const hasLanguages = work.lines.some((x) => x.language)
     const origins = new Set(work.lines.map((x) => x.origin))
 
     return (
@@ -208,16 +209,20 @@ const WorkPage = (props: { workPromise: Promise<Work | "error"> }) => {
             )}
             <ul className="speech-lines speech-transcript">
                 {work.lines.map((hit, i) => (
-                    <SpeechLine
-                        key={hit.lineNumber}
-                        hit={hit}
-                        seekable={work.seekable}
-                        showEnglish={hasEnglish}
-                        onSeek={seek}
-                        sameSpeaker={
-                            i > 0 && work.lines[i - 1].speaker == hit.speaker
-                        }
-                    />
+                    <Fragment key={hit.lineNumber}>
+                        {hit.speaker &&
+                            hit.speaker != work.lines[i - 1]?.speaker && (
+                                <li className="speech-turn">{hit.speaker}</li>
+                            )}
+                        <SpeechLine
+                            hit={hit}
+                            seekable={work.seekable}
+                            showEnglish={hasEnglish}
+                            onSeek={seek}
+                            hideSpeaker
+                            showLanguage={hasLanguages}
+                        />
+                    </Fragment>
                 ))}
             </ul>
         </div>

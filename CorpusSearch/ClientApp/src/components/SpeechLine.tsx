@@ -32,17 +32,9 @@ export const OriginBadge = (props: {
     origin?: Origin
     confidence?: number
     checked?: boolean
-    language?: string
 }) =>
     props.origin == "asr" ? (
-        props.language == "en" ? (
-            <span
-                className="speech-badge speech-badge-ai"
-                title="AI-generated transcript of spoken English"
-            >
-                AI · English
-            </span>
-        ) : props.checked ? (
+        props.checked ? (
             <span
                 className="speech-badge speech-badge-ai"
                 title="AI-generated transcript, checked against the audio by a person"
@@ -148,7 +140,7 @@ const ConfidentWords = (props: {
                     part.trim() == "" || part == "…"
                         ? undefined
                         : props.confidences[word++]
-                return confidence == null ? (
+                return confidence == null || confidence < 0 ? ( // an English word has none
                     <Fragment key={key}>{marked}</Fragment>
                 ) : (
                     <span
@@ -204,6 +196,12 @@ export const excerpt = (
     }
 }
 
+const languageNames: Record<string, string> = {
+    gv: "Manx",
+    en: "English",
+    mixed: "Mixed",
+}
+
 /** One line of a recording: time, speaker, Manx (and English), and who transcribed it */
 export const SpeechLine = (props: {
     hit: SpeechHit
@@ -213,8 +211,10 @@ export const SpeechLine = (props: {
     showEnglish: boolean
     /** search results: cut long lines to the matches and this many words either side */
     context?: number
-    /** a recording's page: the same person as the line before, so not named again (D140) */
-    sameSpeaker?: boolean
+    /** a recording's page: the speaker is named above the lines, not in them */
+    hideSpeaker?: boolean
+    /** a recording's page with English in it: a column for each line's language */
+    showLanguage?: boolean
 }) => {
     const { hit, context } = props
     const manx = context
@@ -225,7 +225,9 @@ export const SpeechLine = (props: {
             ? excerpt(hit.english, hit.englishHighlights, context)
             : { text: hit.english, highlights: hit.englishHighlights }
     return (
-        <li className="speech-line">
+        <li
+            className={`speech-line${props.showLanguage ? " speech-line-languages" : ""}`}
+        >
             <span className="speech-line-time">
                 <TimeLink
                     hit={hit}
@@ -235,7 +237,7 @@ export const SpeechLine = (props: {
                 />
             </span>
             <span className="speech-line-text">
-                {hit.speaker && !props.sameSpeaker && (
+                {hit.speaker && !props.hideSpeaker && (
                     <span className="speech-speaker">{hit.speaker}</span>
                 )}
                 <span className="speech-manx">
@@ -261,12 +263,18 @@ export const SpeechLine = (props: {
                     </span>
                 )}
             </span>
+            {props.showLanguage && (
+                <span
+                    className={`speech-language speech-language-${hit.language ?? "gv"}`}
+                >
+                    {languageNames[hit.language ?? "gv"] ?? hit.language}
+                </span>
+            )}
             <span className="speech-line-origin">
                 <OriginBadge
                     origin={hit.origin}
                     confidence={hit.confidence}
                     checked={hit.status == "checked"}
-                    language={hit.language}
                 />
             </span>
         </li>
