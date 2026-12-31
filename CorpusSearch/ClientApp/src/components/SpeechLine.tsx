@@ -25,7 +25,7 @@ export const ConfidenceNote = () => (
     </details>
 )
 
-/** "Human", "87% confidence" (an AI line) or "AI · checked": every line says who
+/** "Human", "AI · 87%" or "AI · checked": every line says who
  * transcribed it (D4, D30), and whether a person has checked an AI one (D65).
  * Without either, a plain "AI" (a recording rather than a line) */
 export const OriginBadge = (props: {
@@ -51,9 +51,9 @@ export const OriginBadge = (props: {
         ) : (
             <span
                 className={`speech-badge speech-badge-ai band-${confidenceBand(props.confidence)}`}
-                title={`AI-generated transcript, ${props.confidence}% confidence`}
+                title={`${props.confidence}% confidence`}
             >
-                {props.confidence}% confidence
+                AI · {props.confidence}%
             </span>
         )
     ) : (
@@ -269,14 +269,11 @@ export const SpeechLine = (props: {
                 </span>
             )}
             <span className="speech-line-origin">
-                {/* the page says it is AI; an English line has no percentage to add */}
-                {!(props.showLanguage && hit.language == "en") && (
-                    <OriginBadge
-                        origin={hit.origin}
-                        confidence={hit.confidence}
-                        checked={hit.status == "checked"}
-                    />
-                )}
+                <OriginBadge
+                    origin={hit.origin}
+                    confidence={hit.confidence}
+                    checked={hit.status == "checked"}
+                />
             </span>
         </li>
     )

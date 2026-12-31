@@ -80,7 +80,7 @@
 }
 
 .speech-line-languages {
-    grid-template-columns: 76px 1fr 58px 122px;
+    grid-template-columns: 76px 1fr 58px 84px;
 }
 
 .speech-line-languages .speech-line-origin {

@@ -46,7 +46,7 @@ describe("OriginBadge", () => {
         const { container } = render(
             <OriginBadge origin="asr" confidence={95} />,
         )
-        screen.getByText("95% confidence")
+        expect(screen.getByText("AI · 95%").title).toBe("95% confidence")
         expect(container.querySelector(".band-green")).not.toBeNull()
     })
 
@@ -62,7 +62,7 @@ describe("OriginBadge", () => {
         expect(container.textContent).not.toContain("%")
     })
 
-    it("shows a line's language alike for all, and no badge on an English one (D154)", () => {
+    it("shows a line's language alike for all, and no percentage on an English one (D154)", () => {
         const { container } = render(
             <>
                 <SpeechLine
@@ -82,7 +82,11 @@ describe("OriginBadge", () => {
         expect(screen.getByText("English").className).toBe(
             screen.getByText("Mixed").className,
         )
-        expect(container.querySelectorAll(".speech-badge").length).toBe(1)
+        expect(
+            [...container.querySelectorAll(".speech-badge")].map(
+                (b) => b.textContent,
+            ),
+        ).toEqual(["AI · 72%", "AI"])
     })
 
     it("marks human lines", () => {
