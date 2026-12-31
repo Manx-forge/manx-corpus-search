@@ -80,7 +80,7 @@
 }
 
 .speech-line-languages {
-    grid-template-columns: 76px 1fr 58px 128px;
+    grid-template-columns: 76px 1fr 58px 142px;
 }
 
 .speech-line-languages .speech-line-origin {
@@ -331,12 +331,24 @@
         grid-template-columns: 60px 1fr;
     }
 
+    .speech-line-languages {
+        grid-template-columns: 60px 52px 1fr;
+    }
+
+    .speech-line-languages .speech-line-text {
+        grid-column: 2 / -1;
+    }
+
+    .speech-language {
+        grid-column: 2;
+    }
+
     .speech-line-languages .speech-line-origin {
+        grid-column: 3;
         text-align: left;
     }
 
-    .speech-line-origin,
-    .speech-language {
+    .speech-line-origin {
         grid-column: 2;
     }
 
