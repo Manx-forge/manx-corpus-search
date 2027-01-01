@@ -50,6 +50,8 @@ export const Speech = () => {
         origin: (searchParams.get("origin") as Origin | null) ?? undefined,
         platform: searchParams.get("platform") ?? undefined,
         minConfidence: Number(searchParams.get("minConfidence")) || undefined,
+        machineEnglish:
+            searchParams.get("machineEnglish") == "false" ? false : undefined,
     }
     const setParam = (key: string, value: string | undefined) => {
         const next = new URLSearchParams(searchParams)
@@ -179,6 +181,21 @@ export const Speech = () => {
                         />
                         %
                     </label>
+                    {language == "English" && (
+                        <label className="advanced-options-match">
+                            <input
+                                type="checkbox"
+                                checked={filters.machineEnglish ?? true}
+                                onChange={(e) =>
+                                    setParam(
+                                        "machineEnglish",
+                                        e.target.checked ? undefined : "false",
+                                    )
+                                }
+                            />
+                            Search machine translations
+                        </label>
+                    )}
                 </div>
             </details>
             {query.trim() == "" ? (

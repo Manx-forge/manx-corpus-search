@@ -238,3 +238,39 @@ describe("excerpt", () => {
         expect(excerpt(text, undefined, 2).text).toBe(text)
     })
 })
+
+describe("machine English", () => {
+    const machine: SpeechHit = {
+        ...hit,
+        english: undefined,
+        machineEnglish: "there was a big dog at him",
+        machineEnglishHighlights: [{ start: 16, end: 19 }],
+        manxHighlights: undefined,
+    }
+    const line = (h: SpeechHit, showEnglish = true) =>
+        render(<SpeechLine hit={h} seekable={true} showEnglish={showEnglish} />)
+            .container
+
+    it("is labelled, highlighted, and has no percentage (D169)", () => {
+        const english = line(machine).querySelector(".speech-english")
+        expect(english?.textContent).toContain("there was a big dog at him")
+        expect(english?.textContent).toContain("Machine translation")
+        expect(english?.textContent).not.toContain("%")
+        expect(english?.querySelector("mark")?.textContent).toBe("dog")
+    })
+
+    it("is shaded only where the Manx line is doubtful (D168)", () => {
+        expect(line(machine).querySelector(".word-red")).toBeNull()
+        cleanup()
+        const doubtful = line({ ...machine, confidence: 59 })
+        expect(doubtful.querySelector(".word-red")?.textContent).toContain(
+            "there was a big dog",
+        )
+    })
+
+    it("is not shown with human English, or where English is not shown", () => {
+        expect(line(hit).textContent).not.toContain("Machine translation")
+        cleanup()
+        expect(line(machine, false).textContent).not.toContain("big dog")
+    })
+})

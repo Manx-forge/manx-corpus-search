@@ -188,7 +188,7 @@ public partial class SpeechService
     }
 
     public record Filter(string? Origin = null, int? MinConfidence = null, string? Platform = null,
-        int? MinYear = null, int? MaxYear = null)
+        int? MinYear = null, int? MaxYear = null, bool MachineEnglish = true)
     {
         /// <summary>A line passes on its origin and confidence (human and checked lines have none, and
         /// always pass a confidence floor), and on its recording's platform and date (undated recordings
@@ -203,7 +203,8 @@ public partial class SpeechService
 
     public record Hit(int LineNumber, string? Manx, string? English, string? Speaker, double? Start, double? End,
         string? Origin, int? Confidence, int[]? WordConfidences, string? Status, IReadOnlyList<HighlightRange>? ManxHighlights,
-        IReadOnlyList<HighlightRange>? EnglishHighlights, int? Time, string? Link, string? Language);
+        IReadOnlyList<HighlightRange>? EnglishHighlights, int? Time, string? Link, string? Language,
+        string? MachineEnglish, IReadOnlyList<HighlightRange>? MachineEnglishHighlights);
 
     public record Recording(string Ident, string Name, string? Platform, string? Origin, string? Source,
         DateTime? Date, string? LinkStatus, bool Seekable, int Count, int MatchedLines, List<Hit> Hits);
@@ -213,30 +214,50 @@ public partial class SpeechService
 
     /// <summary>The recordings whose matched lines are most confident first, human and checked lines above any
     /// other AI line's, then the most matches (at most <paramref name="maxRecordings"/>),
-    /// each with its first <paramref name="linesPerRecording"/> matched lines</summary>
+    /// each with its first <paramref name="linesPerRecording"/> matched lines. An English search reads the machine
+    /// translations too (unless the filter leaves them out): recordings found only there come last, and a line found in
+    /// its own English is not found again in its translation</summary>
     public SearchResult Search(string query, SearchOptions options, Filter filter, int maxRecordings = 100,
         int linesPerRecording = 3)
     {
         var (matches, documents) = searcher.ScanLines(query, options,
-            (ident, origin, confidence) => works.TryGetValue(ident, out var work) && filter.Accepts(work, origin, confidence),
+            (ident, _, origin, confidence) => works.TryGetValue(ident, out var work) && filter.Accepts(work, origin, confidence),
             linesPerRecording);
+        HashSet<string> machineOnly = [];
+        if (options.SearchType == SearchType.English && filter.MachineEnglish)
+        {
+            var own = documents.ToDictionary(x => x.Ident);
+            var found = documents.ToDictionary(x => x.Ident, x => x.MatchedLines.ToHashSet());
+            var (machineMatches, translated) = searcher.ScanLines(query, options with { SearchType = SearchType.MachineEnglish },
+                (ident, line, origin, confidence) => works.TryGetValue(ident, out var work) && filter.Accepts(work, origin, confidence)
+                    && !(found.TryGetValue(ident, out var lines) && lines.Contains(line)),
+                linesPerRecording);
+            matches += machineMatches;
+            machineOnly = translated.Select(x => x.Ident).Where(x => !own.ContainsKey(x)).ToHashSet();
+            documents = documents.Concat(translated).GroupBy(x => x.Ident)
+                .Select(g => g.Count() == 1 ? g.First() : new LuceneIndex.LineScanDocument(g.Key, g.Sum(x => x.Count),
+                    g.SelectMany(x => x.MatchedLines).ToList(),
+                    g.Sum(x => x.Confidence * x.MatchedLines.Count) / g.Sum(x => x.MatchedLines.Count),
+                    g.SelectMany(x => x.Lines).OrderBy(x => x.CsvLineNumber).Take(linesPerRecording).ToList()))
+                .ToList();
+        }
         var recordings = documents
-            .OrderByDescending(x => x.Confidence).ThenByDescending(x => x.Count).ThenBy(x => works[x.Ident].Name)
+            .OrderBy(x => machineOnly.Contains(x.Ident)).ThenByDescending(x => x.Confidence).ThenByDescending(x => x.Count).ThenBy(x => works[x.Ident].Name)
             .Take(maxRecordings)
             .Select(x =>
             {
                 var work = works[x.Ident];
                 return new Recording(work.Ident, work.Name, work.Platform, work.Origin, work.Source,
-                    work.CreatedCircaStart, work.LinkStatus, work.DeepLink != null, x.Count, x.MatchedLines,
+                    work.CreatedCircaStart, work.LinkStatus, work.DeepLink != null, x.Count, x.MatchedLines.Count,
                     x.Lines.Select(line => ToHit(work, line, MatchedWordStart(line))).ToList());
             }).ToList();
-        return new SearchResult(query, matches, documents.Sum(x => x.MatchedLines), documents.Count, recordings);
+        return new SearchResult(query, matches, documents.Sum(x => x.MatchedLines.Count), documents.Count, recordings);
     }
 
     public record Work(string Ident, string Name, string? Platform, string? Origin, string? Source,
         List<string> AltUrls, string? LinkStatus, bool Seekable, double? Duration, DateTime? CreatedCircaStart,
         DateTime? CreatedCircaEnd, string? Notes, string? Author, string? Translated, string? AsrModel,
-        string? PunctuationModel, string? CorpusWork, string GitHubLink, List<Hit> Lines);
+        string? PunctuationModel, string? TranslationModel, string? CorpusWork, string GitHubLink, List<Hit> Lines);
 
     /// <summary>A recording's whole transcript, each line linked at its start</summary>
     public Work? GetWork(string ident)
@@ -249,7 +270,7 @@ public partial class SpeechService
         var folder = Path.GetRelativePath(root, work.LocationOnDisk ?? root).Replace('\\', '/');
         return new Work(work.Ident, work.Name, work.Platform, work.Origin, work.Source, work.AltUrls, work.LinkStatus,
             work.DeepLink != null, work.Duration, work.CreatedCircaStart, work.CreatedCircaEnd, work.Notes,
-            work.Author, work.Translated, work.AsrModel, work.PunctuationModel, work.CorpusWork,
+            work.Author, work.Translated, work.AsrModel, work.PunctuationModel, work.TranslationModel, work.CorpusWork,
             $"https://github.com/{GitHubRepo}/tree/main/OpenData/{Uri.EscapeDataString(folder).Replace("%2F", "/")}",
             lines);
     }
@@ -263,7 +284,8 @@ public partial class SpeechService
             ? work.DeepLink.Replace("{t}", time.Value.ToString(CultureInfo.InvariantCulture))
             : work.LinkStatus == "ok" ? work.Source : null;
         return new Hit(line.CsvLineNumber, line.Manx, line.English, line.Speaker, line.SubStart, line.SubEnd,
-            line.Origin, line.Confidence, line.WordConfidences?.Split(' ').Select(int.Parse).ToArray(), line.Status, line.ManxHighlights, line.EnglishHighlights, time, link, line.Language);
+            line.Origin, line.Confidence, line.WordConfidences?.Split(' ').Select(int.Parse).ToArray(), line.Status, line.ManxHighlights, line.EnglishHighlights, time, link, line.Language,
+            line.MachineEnglish, line.MachineEnglishHighlights);
     }
 
     /// <summary>When the line's first highlighted Manx word starts: its own time if aligned, else

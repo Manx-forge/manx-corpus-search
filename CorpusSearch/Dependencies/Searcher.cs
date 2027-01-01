@@ -229,7 +229,7 @@ public class Searcher(LuceneIndex luceneIndex, SearchParser parser)
     /// <summary>The speech search: matched lines rather than documents (see
     /// <see cref="LuceneIndex.ScanLines"/>). Speech has no verse references, so no side-query</summary>
     public (long NumberOfMatches, List<LuceneIndex.LineScanDocument> Documents) ScanLines(string query,
-        SearchOptions searchOptions, Func<string, string?, int?, bool> accept, int linesPerDocument)
+        SearchOptions searchOptions, Func<string, int, string?, int?, bool> accept, int linesPerDocument)
     {
         var (spanQuery, _) = BuildQueries(query, parser.Parse(query), searchOptions);
         return luceneIndex.ScanLines(spanQuery, accept, linesPerDocument);
@@ -435,6 +435,7 @@ public class Searcher(LuceneIndex luceneIndex, SearchParser parser)
         switch (searchOptions.SearchType)
         {
             case SearchType.Manx: return DocumentLine.NormalizeManx(value, allowQuestionMark: true, preserveCase: searchOptions.CaseSensitive);
+            case SearchType.MachineEnglish:
             case SearchType.English: return DocumentLine.NormalizeEnglish(value, allowQuestionMark: true, preserveCase: searchOptions.CaseSensitive);
             case SearchType.Reference: return NormalizeReference(value);
             default: throw new ArgumentException("Unhandlded case: " + searchOptions.SearchType);
@@ -457,6 +458,8 @@ public class Searcher(LuceneIndex luceneIndex, SearchParser parser)
                 return searchOptions.CaseSensitive ? LuceneIndex.DOCUMENT_CASED_MANX : LuceneIndex.DOCUMENT_NORMALIZED_MANX;
             case SearchType.English:
                 return searchOptions.CaseSensitive ? LuceneIndex.DOCUMENT_CASED_ENGLISH : LuceneIndex.DOCUMENT_NORMALIZED_ENGLISH;
+            case SearchType.MachineEnglish:
+                return LuceneIndex.DOCUMENT_MACHINE_ENGLISH;
             case SearchType.Reference:
                 return LuceneIndex.DOCUMENT_REFERENCE;
             default: throw new ArgumentException("Unhandlded case: " + searchOptions.SearchType);

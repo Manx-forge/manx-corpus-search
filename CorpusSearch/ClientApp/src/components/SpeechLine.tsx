@@ -2,6 +2,7 @@ import { Fragment } from "react"
 import { HighlightRange } from "../api/SearchApi"
 import { formatTime, Origin, SpeechHit } from "../api/SpeechApi"
 import { CONFIDENCE_TEXT } from "./confidenceText"
+import { MACHINE_ENGLISH_TEXT } from "./machineEnglishText"
 import { markChunks, segmentChunks } from "./LineText"
 import "../routes/Speech.css"
 
@@ -197,6 +198,28 @@ export const excerpt = (
     }
 }
 
+/** A machine translation: always labelled (D169), and shaded where its Manx line is doubtful (D168) */
+const MachineEnglish = (props: { hit: SpeechHit; context?: number }) => {
+    const { hit, context } = props
+    const text = hit.machineEnglish ?? ""
+    const cut = context
+        ? excerpt(text, hit.machineEnglishHighlights, context)
+        : { text, highlights: hit.machineEnglishHighlights }
+    const doubtful =
+        hit.confidence != null && confidenceBand(hit.confidence) == "red"
+    return (
+        <span className="speech-english">
+            <span className={doubtful ? "speech-word word-red" : undefined}>
+                <Highlighted text={cut.text} highlights={cut.highlights} />
+            </span>{" "}
+            <span className="speech-machine">
+                {MACHINE_ENGLISH_TEXT.en}
+                {MACHINE_ENGLISH_TEXT.gv && ` · ${MACHINE_ENGLISH_TEXT.gv}`}
+            </span>
+        </span>
+    )
+}
+
 const languageNames: Record<string, string> = {
     gv: "Manx",
     en: "English",
@@ -262,6 +285,9 @@ export const SpeechLine = (props: {
                             highlights={english.highlights}
                         />
                     </span>
+                )}
+                {props.showEnglish && !hit.english && hit.machineEnglish && (
+                    <MachineEnglish hit={hit} context={context} />
                 )}
             </span>
             {props.showLanguage && (

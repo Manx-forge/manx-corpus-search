@@ -9,6 +9,8 @@ export type SpeechHit = {
     lineNumber: number
     manx: string
     english?: string
+    /** a machine translation, where there is no human one */
+    machineEnglish?: string
     speaker?: string
     /** "en" or "mixed" where the line is not simply Manx */
     language?: string
@@ -23,6 +25,7 @@ export type SpeechHit = {
     status?: "checked" | "unchecked"
     manxHighlights?: HighlightRange[]
     englishHighlights?: HighlightRange[]
+    machineEnglishHighlights?: HighlightRange[]
     /** where the link lands, in whole seconds: the matched word less a second */
     time?: number
     /** the recording at its source, at `time` when the source can seek */
@@ -58,6 +61,8 @@ export type SpeechFilters = {
     platform?: string
     /** hide AI lines below this confidence (0-100); human lines always pass */
     minConfidence?: number
+    /** whether an English search reads machine translations too (if not given, it does) */
+    machineEnglish?: boolean
 }
 
 export type SpeechWork = {
@@ -77,6 +82,7 @@ export type SpeechWork = {
     translated?: string
     asrModel?: string
     punctuationModel?: string
+    translationModel?: string
     corpusWork?: string
     gitHubLink: string
     lines: SpeechHit[]

@@ -9,6 +9,7 @@ public class DocumentLineMap : ClassMap<DocumentLine>
     {
         // optional: a speech transcript has no English column without a ground-truth translation
         Map(m => m.English).Optional();
+        Map(m => m.MachineEnglish).Optional();
         Map(m => m.Manx);
         Map(m => m.Origin).Optional();
         Map(m => m.Confidence).Optional();

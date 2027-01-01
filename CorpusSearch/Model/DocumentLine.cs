@@ -8,6 +8,10 @@ public class DocumentLine
 {
     public string? English { get; set; }
     public string? Manx { get; set; }
+
+    /// <summary>Speech corpus only: a machine translation of <see cref="Manx"/>, where there is no human <see cref="English"/></summary>
+    public string? MachineEnglish { get; set; }
+
     public int? Page { get; set; }
     public string? Notes { get; set; }
 
@@ -16,6 +20,9 @@ public class DocumentLine
 
     /// <summary>Ranges of <see cref="English"/> which matched the query. Null unless English was searched.</summary>
     public IReadOnlyList<HighlightRange>? EnglishHighlights { get; set; }
+
+    /// <summary>Ranges of <see cref="MachineEnglish"/> which matched the query. Null unless it was searched.</summary>
+    public IReadOnlyList<HighlightRange>? MachineEnglishHighlights { get; set; }
 
     public string? ManxOriginal { get; set; }
     public string? EnglishOriginal { get; set; }

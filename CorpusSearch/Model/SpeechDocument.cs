@@ -50,6 +50,10 @@ public class SpeechDocument : OpenSourceDocument
     [JsonProperty("punctuation_model")]
     public string? PunctuationModel { get; set; }
 
+    /// <summary>What made <see cref="DocumentLine.MachineEnglish"/>, if there is any</summary>
+    [JsonProperty("translation_model")]
+    public string? TranslationModel { get; set; }
+
     /// <summary>From the text corpus's manifest, for a recording it holds too</summary>
     public string? Author { get; set; }
 

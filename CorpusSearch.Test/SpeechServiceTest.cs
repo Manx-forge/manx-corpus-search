@@ -124,6 +124,37 @@ public class SpeechServiceTest
             2,0,Fastyr,5.00,5.50,aligned,90
             2,1,mie.,5.50,6.00,aligned,90
             """);
+        // machine English: a sure line, a doubtful one and a mixed one, beside a human translation
+        Write("manx_radio/translated/0008", """
+            {"ident": "speech-0008", "name": "Translated", "source": null, "platform": "manx_radio", "origin": "asr",
+             "deep_link": null, "alt_urls": [], "link_status": "no URL recorded", "translation_model": "gv-mt R7"}
+            """, """
+            Segment,Speaker,Manx,MachineEnglish,ManxColumnLanguage,SubStart,SubEnd,Origin,Confidence,CutStart,CutEnd
+            0008-s001,,Ta'n ushtey feayr.,The water is cold.,,1.00,2.00,asr,99,1.00,2.00
+            0008-s002,,Ushtey.,"Water, water.",,3.00,4.00,asr,40,3.00,4.00
+            0008-s003,,Ta water aym.,I have water.,mixed,5.00,6.00,asr,90,5.00,6.00
+            """, """
+            line,idx,word,start,end,status,confidence
+            0,0,Ta'n,1.00,1.20,aligned,99
+            0,1,ushtey,1.20,1.50,aligned,99
+            0,2,feayr.,1.50,2.00,aligned,99
+            1,0,Ushtey.,3.00,4.00,aligned,40
+            2,0,Ta,5.00,5.20,aligned,90
+            2,1,water,5.20,5.60,aligned,
+            2,2,aym.,5.60,6.00,aligned,90
+            """);
+        Write("clilstore/human/0009", """
+            {"ident": "speech-0009", "name": "Zz", "source": null, "platform": "clilstore", "origin": "human",
+             "deep_link": null, "alt_urls": [], "link_status": "no URL recorded"}
+            """, """
+            Speaker,Manx,English,SubStart,SubEnd,Origin,Confidence
+            ,Lhiam ushtey cold.,cold stuff,1.00,2.00,human,
+            """, """
+            line,idx,word,start,end,status
+            0,0,Lhiam,1.00,1.30,aligned
+            0,1,ushtey,1.30,1.60,aligned
+            0,2,cold.,1.60,2.00,aligned
+            """);
         for (var i = 0; i < 10; i++)  // a collection of short utterances, as Common Voice's
         {
             Write($"common_voice/cv/cv-{i}", $$"""
@@ -269,6 +300,38 @@ public class SpeechServiceTest
         Assert.That(Search("mie", english: true).NumberOfLines, Is.EqualTo(0), "Manx is not English");
         Assert.That(Search("evening").NumberOfLines, Is.EqualTo(1));
         Assert.That(Search("evening", new SpeechService.Filter(MinConfidence: 1)).NumberOfLines, Is.EqualTo(0));
+    }
+
+    [Test]
+    public void MachineEnglishIsFoundAfterHumanEnglishAndCanBeLeftOut()
+    {
+        Assert.That(Search("cold", english: true).Recordings.Select(x => x.Ident), Is.EqualTo(new[] { "speech-0009", "speech-0008" }));
+        Assert.That(Search("cold", new SpeechService.Filter(MachineEnglish: false), english: true).Recordings.Select(x => x.Ident),
+            Is.EqualTo(new[] { "speech-0009" }));
+        var hit = HitIn(Search("cold", english: true), "speech-0008");
+        Assert.That((hit.MachineEnglish, hit.MachineEnglishHighlights!.Single()), Is.EqualTo(("The water is cold.", new HighlightRange(13, 17))));
+        Assert.That(hit.ManxHighlights, Is.Null);
+        Assert.That(hit.EnglishHighlights, Is.Null);
+    }
+
+    [Test]
+    public void ALineMatchedInItsOwnEnglishIsNotFoundAgainInItsTranslation()
+    {
+        var result = Search("water", english: true);
+        // two in the doubtful line, one in each of the others
+        Assert.That((result.NumberOfMatches, result.NumberOfLines, result.NumberOfRecordings), Is.EqualTo((4L, 3, 1)));
+        Assert.That(result.Recordings.Single().Count, Is.EqualTo(4));
+        Assert.That(result.Recordings.Single().Hits.Select(x => x.ManxHighlights != null), Is.EqualTo(new[] { false, false, true }));
+        Assert.That(Search("water", new SpeechService.Filter(MinConfidence: 60), english: true).NumberOfLines, Is.EqualTo(2));
+    }
+
+    [Test]
+    public void AWorkNamesItsTranslationModelAndHasItsMachineEnglish()
+    {
+        var work = speech.GetWork("speech-0008")!;
+        Assert.That(work.TranslationModel, Is.EqualTo("gv-mt R7"));
+        Assert.That(work.Lines[0].MachineEnglish, Is.EqualTo("The water is cold."));
+        Assert.That(speech.GetWork("speech-0001")!.Lines[0].MachineEnglish, Is.Null);
     }
 
     [Test]

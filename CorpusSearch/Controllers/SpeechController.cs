@@ -15,9 +15,10 @@ public class SpeechController(SpeechService speech) : ControllerBase
     /// <param name="origin">"human" or "asr": only lines of that origin</param>
     /// <param name="minConfidence">hide AI lines below this confidence (0-100)</param>
     /// <param name="platform">only recordings published there (youtube, manx_radio, ...)</param>
+    /// <param name="machineEnglish">whether an English search reads the machine translations too</param>
     [HttpGet("Search/{query}")]
     public ActionResult<SpeechService.SearchResult> Search(string query, bool english = false, string? origin = null,
-        int? minConfidence = null, string? platform = null, int? minYear = null, int? maxYear = null,
+        int? minConfidence = null, string? platform = null, int? minYear = null, int? maxYear = null, bool machineEnglish = true,
         [FromQuery] SearchOptions? options = null)
     {
         if (string.IsNullOrWhiteSpace(query) || query.Length > CorpusSearchQuery.MAX_LENGTH)
@@ -31,7 +32,7 @@ public class SpeechController(SpeechService speech) : ControllerBase
         try
         {
             return speech.Search(query, searchOptions,
-                new SpeechService.Filter(origin, minConfidence, platform, minYear, maxYear));
+                new SpeechService.Filter(origin, minConfidence, platform, minYear, maxYear, machineEnglish));
         }
         catch (ArgumentException e)
         {

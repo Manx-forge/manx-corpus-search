@@ -32,6 +32,9 @@ public class LuceneIndex(IndexWriter indexWriter)
     public const string DOCUMENT_ORIGINAL_MANX = "original_manx";
     public const string DOCUMENT_NORMALIZED_ENGLISH = "english";
     public const string DOCUMENT_REAL_ENGLISH = "real_english";
+    /// <summary>Speech corpus only: the machine translation (<see cref="DocumentLine.MachineEnglish"/>), searched on its own</summary>
+    public const string DOCUMENT_MACHINE_ENGLISH = "machine_english";
+    public const string DOCUMENT_REAL_MACHINE_ENGLISH = "real_machine_english";
     public const string DOCUMENT_ORIGINAL_ENGLISH = "original_english";
     /// <summary>Case-preserving <see cref="DOCUMENT_NORMALIZED_MANX"/>: targeted by case-sensitive queries (#19)</summary>
     public const string DOCUMENT_CASED_MANX = "manx_cased";
@@ -109,7 +112,8 @@ public class LuceneIndex(IndexWriter indexWriter)
         field is DOCUMENT_NORMALIZED_MANX or DOCUMENT_CASED_MANX or DOCUMENT_LEMMA_MANX
             or DOCUMENT_LEMMA_MANX_SURE;
 
-    private static bool IsEnglishField(string field) => field is DOCUMENT_NORMALIZED_ENGLISH or DOCUMENT_CASED_ENGLISH;
+    private static bool IsEnglishField(string field) => field is DOCUMENT_NORMALIZED_ENGLISH or DOCUMENT_CASED_ENGLISH
+        or DOCUMENT_MACHINE_ENGLISH;
 
     private IndexReader UseReader() => indexWriter.GetReader(applyAllDeletes: true);
 
@@ -179,6 +183,11 @@ public class LuceneIndex(IndexWriter indexWriter)
             };
 
 
+            if (!string.IsNullOrEmpty(line.MachineEnglish))
+            {
+                doc.Add(new StoredField(DOCUMENT_REAL_MACHINE_ENGLISH, line.MachineEnglish));
+                doc.Add(new Field(DOCUMENT_MACHINE_ENGLISH, $" {DocumentLine.NormalizeEnglish(line.MachineEnglish)} ", casedFieldType));
+            }
             AddField(DOCUMENT_ORIGINAL_ENGLISH, line.EnglishOriginal);
             AddField(DOCUMENT_ORIGINAL_MANX, line.ManxOriginal);
             // a line of a fragments collection carries its own date (NotesCitationDates):
@@ -654,10 +663,10 @@ public class LuceneIndex(IndexWriter indexWriter)
     }
 
     /// <summary>One document's share of <see cref="ScanLines"/>: its match count, its
-    /// matched line count, and the matched lines shown</summary>
+    /// matched lines' numbers, and the matched lines shown</summary>
     /// <param name="Confidence">the mean confidence of the matched lines, a human or checked line counting
     /// <see cref="HumanConfidence"/></param>
-    public sealed record LineScanDocument(Ident Ident, int Count, int MatchedLines, double Confidence,
+    public sealed record LineScanDocument(Ident Ident, int Count, List<int> MatchedLines, double Confidence,
         List<DocumentLine> Lines);
 
     /// <summary>A human or checked line's confidence when ranking: above any AI line's</summary>
@@ -665,19 +674,19 @@ public class LuceneIndex(IndexWriter indexWriter)
 
     /// <summary>
     /// The speech search: <see cref="Scan"/> per line rather than per document. Only lines
-    /// passing <paramref name="accept"/> (document ident, origin, confidence) count. Each
+    /// passing <paramref name="accept"/> (document ident, line number, origin, confidence) count. Each
     /// document returns its first <paramref name="linesPerDocument"/> matched lines in
     /// document order, highlighted, with their timings and word start times.
     /// </summary>
     public (long NumberOfMatches, List<LineScanDocument> Documents) ScanLines(SpanQuery query,
-        Func<Ident, string?, int?, bool> accept, int linesPerDocument)
+        Func<Ident, int, string?, int?, bool> accept, int linesPerDocument)
     {
         using var reader = UseReader();
         var lookup = _documentLookup ??= BuildDocumentLookup(reader);
 
         var spanQuery = (SpanQuery)query.Rewrite(reader);
         var spanCollection = BuildSpanCollection(spanQuery, reader,
-            docId => accept(lookup.Get(docId).Ident, lookup.Origin(docId),
+            docId => accept(lookup.Get(docId).Ident, lookup.Get(docId).LineNumber, lookup.Origin(docId),
                 // an AI line without one (spoken English) is below any floor
                 lookup.IsByAPerson(docId) ? null : lookup.Confidence(docId) ?? 0));
 
@@ -701,7 +710,7 @@ public class LuceneIndex(IndexWriter indexWriter)
         fields.Add(DOCUMENT_WORD_STARTS);
 
         var documents = byIdent.Select(kvp => new LineScanDocument(kvp.Key,
-            kvp.Value.Sum(l => spanCollection.GetCount(l.DocId)), kvp.Value.Count,
+            kvp.Value.Sum(l => spanCollection.GetCount(l.DocId)), kvp.Value.Select(l => l.LineNumber).ToList(),
             kvp.Value.Average(l => lookup.IsByAPerson(l.DocId) ? HumanConfidence : lookup.Confidence(l.DocId) ?? 0),
             shown[kvp.Key].Select(docId =>
             {
@@ -709,13 +718,15 @@ public class LuceneIndex(IndexWriter indexWriter)
                 var line = ToDocumentLine(stored, getTranscript: true);
                 line.WordStarts = stored.GetString(DOCUMENT_WORD_STARTS);
                 line.MatchesInLine = spanCollection.GetCount(docId);
+                var inMachineEnglish = spanQuery.Field == DOCUMENT_MACHINE_ENGLISH;
                 // spoken English is in the line itself
                 var inTranslation = IsEnglishField(spanQuery.Field) && !string.IsNullOrEmpty(line.English);
                 var highlights = ComputeHighlights(reader, docId, spanQuery.Field,
-                    (inTranslation ? line.English : line.Manx) ?? "",
+                    (inMachineEnglish ? line.MachineEnglish : inTranslation ? line.English : line.Manx) ?? "",
                     highlightTokenSpans.GetValueOrDefault(docId));
-                line.ManxHighlights = inTranslation ? null : highlights;
-                line.EnglishHighlights = inTranslation ? highlights : null;
+                line.MachineEnglishHighlights = inMachineEnglish ? highlights : null;
+                line.ManxHighlights = inTranslation || inMachineEnglish ? null : highlights;
+                line.EnglishHighlights = inTranslation && !inMachineEnglish ? highlights : null;
                 return line;
             }).ToList())).ToList();
 
@@ -848,7 +859,7 @@ public class LuceneIndex(IndexWriter indexWriter)
 
     private static HashSet<string> LineFields(bool getTranscript)
     {
-        var fieldsToLoad = new HashSet<string> { DOCUMENT_REAL_MANX, DOCUMENT_REAL_ENGLISH, DOCUMENT_NOTES,
+        var fieldsToLoad = new HashSet<string> { DOCUMENT_REAL_MANX, DOCUMENT_REAL_ENGLISH, DOCUMENT_REAL_MACHINE_ENGLISH, DOCUMENT_NOTES,
             DOCUMENT_PAGE,
             DOCUMENT_LINE_NUMBER, DOCUMENT_ORIGINAL_MANX, DOCUMENT_ORIGINAL_ENGLISH,
             DOCUMENT_SPEAKER, DOCUMENT_REFERENCE, DOCUMENT_CANONICAL_REFERENCE, DOCUMENT_LANGUAGE,
@@ -866,6 +877,7 @@ public class LuceneIndex(IndexWriter indexWriter)
     {
         Manx = document.GetString(DOCUMENT_REAL_MANX),
         English = document.GetString(DOCUMENT_REAL_ENGLISH),
+        MachineEnglish = document.GetString(DOCUMENT_REAL_MACHINE_ENGLISH),
         Page = document.GetPageAsInt(),
         Notes = document.GetString(DOCUMENT_NOTES),
         CsvLineNumber = document.GetInt32(DOCUMENT_LINE_NUMBER) ?? -1,
