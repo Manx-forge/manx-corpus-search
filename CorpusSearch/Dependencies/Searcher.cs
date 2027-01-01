@@ -435,7 +435,7 @@ public class Searcher(LuceneIndex luceneIndex, SearchParser parser)
         switch (searchOptions.SearchType)
         {
             case SearchType.Manx: return DocumentLine.NormalizeManx(value, allowQuestionMark: true, preserveCase: searchOptions.CaseSensitive);
-            case SearchType.MachineEnglish:
+            case SearchType.MachineEnglish: return DocumentLine.NormalizeEnglish(value, allowQuestionMark: true); // indexed without case
             case SearchType.English: return DocumentLine.NormalizeEnglish(value, allowQuestionMark: true, preserveCase: searchOptions.CaseSensitive);
             case SearchType.Reference: return NormalizeReference(value);
             default: throw new ArgumentException("Unhandlded case: " + searchOptions.SearchType);

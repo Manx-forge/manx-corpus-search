@@ -217,6 +217,11 @@
     background: #F9E3B0;
 }
 
+.speech-doubtful {
+    border-radius: 4px;
+}
+
+.speech-doubtful,
 .speech-word.word-red {
     background: #F7CFC6;
 }

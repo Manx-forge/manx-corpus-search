@@ -260,12 +260,12 @@ describe("machine English", () => {
     })
 
     it("is shaded only where the Manx line is doubtful (D168)", () => {
-        expect(line(machine).querySelector(".word-red")).toBeNull()
+        expect(line(machine).querySelector(".speech-doubtful")).toBeNull()
         cleanup()
         const doubtful = line({ ...machine, confidence: 59 })
-        expect(doubtful.querySelector(".word-red")?.textContent).toContain(
-            "there was a big dog",
-        )
+        expect(
+            doubtful.querySelector(".speech-doubtful")?.textContent,
+        ).toContain("there was a big dog")
     })
 
     it("is not shown with human English, or where English is not shown", () => {

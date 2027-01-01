@@ -11,3 +11,14 @@ export const CONFIDENCE_TEXT = {
         gv: "",
     },
 }
+
+/** Machine translations (D167, D169): their label, the search filter and the
+ * note on a recording's page. An empty Manx text is not shown */
+export const MACHINE_ENGLISH_TEXT = {
+    label: { en: "Machine translation", gv: "" },
+    filter: { en: "Search machine translations", gv: "" },
+    note: {
+        en: "English marked as machine translation was made by a computer, and contains mistakes.",
+        gv: "",
+    },
+}

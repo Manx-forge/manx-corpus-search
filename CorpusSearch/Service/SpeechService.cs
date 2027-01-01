@@ -215,34 +215,37 @@ public partial class SpeechService
     /// <summary>The recordings whose matched lines are most confident first, human and checked lines above any
     /// other AI line's, then the most matches (at most <paramref name="maxRecordings"/>),
     /// each with its first <paramref name="linesPerRecording"/> matched lines. An English search reads the machine
-    /// translations too (unless the filter leaves them out): recordings found only there come last, and a line found in
-    /// its own English is not found again in its translation</summary>
+    /// translations too (unless the filter leaves them out): recordings found only there come last, the others are ranked
+    /// without it and show it last, and a line found in its own English is not found again in its translation</summary>
     public SearchResult Search(string query, SearchOptions options, Filter filter, int maxRecordings = 100,
         int linesPerRecording = 3)
     {
+        bool Accepts(string ident, string? origin, int? confidence) =>
+            works.TryGetValue(ident, out var work) && filter.Accepts(work, origin, confidence);
         var (matches, documents) = searcher.ScanLines(query, options,
-            (ident, _, origin, confidence) => works.TryGetValue(ident, out var work) && filter.Accepts(work, origin, confidence),
-            linesPerRecording);
-        HashSet<string> machineOnly = [];
+            (ident, _, origin, confidence) => Accepts(ident, origin, confidence), linesPerRecording);
+        // the recordings found only in machine English, and the machine matches of the others
+        List<LuceneIndex.LineScanDocument> machineOnly = [];
+        Dictionary<string, LuceneIndex.LineScanDocument> machine = [];
         if (options.SearchType == SearchType.English && filter.MachineEnglish)
         {
-            var own = documents.ToDictionary(x => x.Ident);
             var found = documents.ToDictionary(x => x.Ident, x => x.MatchedLines.ToHashSet());
             var (machineMatches, translated) = searcher.ScanLines(query, options with { SearchType = SearchType.MachineEnglish },
-                (ident, line, origin, confidence) => works.TryGetValue(ident, out var work) && filter.Accepts(work, origin, confidence)
-                    && !(found.TryGetValue(ident, out var lines) && lines.Contains(line)),
-                linesPerRecording);
+                (ident, line, origin, confidence) => Accepts(ident, origin, confidence)
+                    && !(found.TryGetValue(ident, out var lines) && lines.Contains(line)), linesPerRecording);
             matches += machineMatches;
-            machineOnly = translated.Select(x => x.Ident).Where(x => !own.ContainsKey(x)).ToHashSet();
-            documents = documents.Concat(translated).GroupBy(x => x.Ident)
-                .Select(g => g.Count() == 1 ? g.First() : new LuceneIndex.LineScanDocument(g.Key, g.Sum(x => x.Count),
-                    g.SelectMany(x => x.MatchedLines).ToList(),
-                    g.Sum(x => x.Confidence * x.MatchedLines.Count) / g.Sum(x => x.MatchedLines.Count),
-                    g.SelectMany(x => x.Lines).OrderBy(x => x.CsvLineNumber).Take(linesPerRecording).ToList()))
-                .ToList();
+            machineOnly = translated.Where(x => !found.ContainsKey(x.Ident)).ToList();
+            machine = translated.Where(x => found.ContainsKey(x.Ident)).ToDictionary(x => x.Ident);
         }
+        IEnumerable<LuceneIndex.LineScanDocument> Ranked(IEnumerable<LuceneIndex.LineScanDocument> scanned) => scanned
+            .OrderByDescending(x => x.Confidence).ThenByDescending(x => x.Count).ThenBy(x => works[x.Ident].Name);
+        documents = Ranked(documents)
+            .Select(x => machine.TryGetValue(x.Ident, out var more)
+                ? x with { Count = x.Count + more.Count, MatchedLines = [.. x.MatchedLines, .. more.MatchedLines],
+                    Lines = x.Lines.Concat(more.Lines).Take(linesPerRecording).ToList() }
+                : x)
+            .Concat(Ranked(machineOnly)).ToList();
         var recordings = documents
-            .OrderBy(x => machineOnly.Contains(x.Ident)).ThenByDescending(x => x.Confidence).ThenByDescending(x => x.Count).ThenBy(x => works[x.Ident].Name)
             .Take(maxRecordings)
             .Select(x =>
             {

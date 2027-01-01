@@ -1,8 +1,7 @@
 import { Fragment } from "react"
 import { HighlightRange } from "../api/SearchApi"
 import { formatTime, Origin, SpeechHit } from "../api/SpeechApi"
-import { CONFIDENCE_TEXT } from "./confidenceText"
-import { MACHINE_ENGLISH_TEXT } from "./machineEnglishText"
+import { CONFIDENCE_TEXT, MACHINE_ENGLISH_TEXT } from "./confidenceText"
 import { markChunks, segmentChunks } from "./LineText"
 import "../routes/Speech.css"
 
@@ -209,12 +208,13 @@ const MachineEnglish = (props: { hit: SpeechHit; context?: number }) => {
         hit.confidence != null && confidenceBand(hit.confidence) == "red"
     return (
         <span className="speech-english">
-            <span className={doubtful ? "speech-word word-red" : undefined}>
+            <span className={doubtful ? "speech-doubtful" : undefined}>
                 <Highlighted text={cut.text} highlights={cut.highlights} />
             </span>{" "}
             <span className="speech-machine">
-                {MACHINE_ENGLISH_TEXT.en}
-                {MACHINE_ENGLISH_TEXT.gv && ` · ${MACHINE_ENGLISH_TEXT.gv}`}
+                {MACHINE_ENGLISH_TEXT.label.en}
+                {MACHINE_ENGLISH_TEXT.label.gv &&
+                    ` · ${MACHINE_ENGLISH_TEXT.label.gv}`}
             </span>
         </span>
     )

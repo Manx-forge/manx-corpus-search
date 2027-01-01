@@ -155,6 +155,35 @@ public class SpeechServiceTest
             0,1,ushtey,1.30,1.60,aligned
             0,2,cold.,1.60,2.00,aligned
             """);
+        // three surer machine matches before one in the line's own English, and a recording with only the latter
+        Write("manx_radio/both/0010", """
+            {"ident": "speech-0010", "name": "Both", "source": null, "platform": "manx_radio", "origin": "asr",
+             "deep_link": null, "alt_urls": [], "link_status": "no URL recorded"}
+            """, """
+            Speaker,Manx,MachineEnglish,ManxColumnLanguage,SubStart,SubEnd,Origin,Confidence
+            ,shen,a fridge,,1.00,2.00,asr,99
+            ,shen,a fridge,,2.00,3.00,asr,99
+            ,shen,a fridge,,3.00,4.00,asr,99
+            ,fridge aym,my own,mixed,4.00,5.00,asr,61
+            """, """
+            line,idx,word,start,end,status,confidence
+            0,0,shen,1.00,2.00,aligned,99
+            1,0,shen,2.00,3.00,aligned,99
+            2,0,shen,3.00,4.00,aligned,99
+            3,0,fridge,4.00,4.50,aligned,
+            3,1,aym,4.50,5.00,aligned,61
+            """);
+        Write("manx_radio/own/0011", """
+            {"ident": "speech-0011", "name": "Own", "source": null, "platform": "manx_radio", "origin": "asr",
+             "deep_link": null, "alt_urls": [], "link_status": "no URL recorded"}
+            """, """
+            Speaker,Manx,ManxColumnLanguage,SubStart,SubEnd,Origin,Confidence
+            ,as fridge,mixed,1.00,2.00,asr,62
+            """, """
+            line,idx,word,start,end,status,confidence
+            0,0,as,1.00,1.50,aligned,62
+            0,1,fridge,1.50,2.00,aligned,
+            """);
         for (var i = 0; i < 10; i++)  // a collection of short utterances, as Common Voice's
         {
             Write($"common_voice/cv/cv-{i}", $$"""
@@ -321,8 +350,25 @@ public class SpeechServiceTest
         // two in the doubtful line, one in each of the others
         Assert.That((result.NumberOfMatches, result.NumberOfLines, result.NumberOfRecordings), Is.EqualTo((4L, 3, 1)));
         Assert.That(result.Recordings.Single().Count, Is.EqualTo(4));
-        Assert.That(result.Recordings.Single().Hits.Select(x => x.ManxHighlights != null), Is.EqualTo(new[] { false, false, true }));
+        Assert.That(result.Recordings.Single().Hits.Select(x => x.ManxHighlights != null), Is.EqualTo(new[] { true, false, false }));
         Assert.That(Search("water", new SpeechService.Filter(MinConfidence: 60), english: true).NumberOfLines, Is.EqualTo(2));
+    }
+
+    [Test]
+    public void RealEnglishDecidesARecordingsRankAndIsShownBeforeMachineEnglish()
+    {
+        var result = Search("fridge", english: true);
+        Assert.That(result.Recordings.Select(x => x.Ident), Is.EqualTo(new[] { "speech-0011", "speech-0010" }));
+        Assert.That(result.Recordings[1].Hits.Select(x => x.LineNumber), Is.EqualTo(new[] { 5, 2, 3 }));
+        Assert.That(result.Recordings[1].Count, Is.EqualTo(4));
+    }
+
+    [Test]
+    public void ACaseSensitiveSearchStillFindsMachineEnglish()
+    {
+        var result = speech.Search("Cold", SearchOptions.Default with { SearchType = SearchType.English, CaseSensitive = true },
+            new SpeechService.Filter());
+        Assert.That(result.Recordings.Select(x => x.Ident), Is.EqualTo(new[] { "speech-0008" }));
     }
 
     [Test]

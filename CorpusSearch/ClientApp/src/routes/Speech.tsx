@@ -15,6 +15,7 @@ import { CircularProgress } from "@mui/material"
 import { SearchBar } from "../components/SearchBar"
 import { ManxEnglishSelector } from "../components/ManxEnglishSelector"
 import { ConfidenceNote, SpeechLine } from "../components/SpeechLine"
+import { MACHINE_ENGLISH_TEXT } from "../components/confidenceText"
 import { playable, SpeechPlayer } from "../components/SpeechPlayer"
 import { defaultSearchOptions } from "../api/SearchOptions"
 import { MAX_QUERY_LENGTH } from "../api/SearchApi"
@@ -193,7 +194,9 @@ export const Speech = () => {
                                     )
                                 }
                             />
-                            Search machine translations
+                            {MACHINE_ENGLISH_TEXT.filter.en}
+                            {MACHINE_ENGLISH_TEXT.filter.gv &&
+                                ` · ${MACHINE_ENGLISH_TEXT.filter.gv}`}
                         </label>
                     )}
                 </div>

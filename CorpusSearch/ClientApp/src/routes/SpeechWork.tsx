@@ -3,6 +3,7 @@ import "./Speech.css"
 import { Fragment, Suspense, use, useEffect, useMemo, useRef } from "react"
 import { Link, useParams } from "react-router-dom"
 import { CircularProgress } from "@mui/material"
+import { MACHINE_ENGLISH_TEXT } from "../components/confidenceText"
 import YouTuber, { Player } from "../components/YouTuber"
 import {
     ConfidenceNote,
@@ -158,7 +159,7 @@ const WorkPage = (props: { workPromise: Promise<Work | "error"> }) => {
                             {work.punctuationModel &&
                                 "Punctuation and capitals were added automatically. "}
                             {work.translationModel &&
-                                "English marked as machine translation was made by a computer, and contains mistakes. "}
+                                `${MACHINE_ENGLISH_TEXT.note.en} ${MACHINE_ENGLISH_TEXT.note.gv} `}
                             Word timings by forced alignment.
                             {origins.has("asr") && <ConfidenceNote />}
                         </>
