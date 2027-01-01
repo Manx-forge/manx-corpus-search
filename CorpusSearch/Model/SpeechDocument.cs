@@ -75,17 +75,15 @@ public class SpeechDocument : OpenSourceDocument
                 var line = csv.GetField<int>("line");
                 var start = csv.GetField("start");
                 starts[line].Add(string.IsNullOrEmpty(start) ? "-" : start);
-                if (csv.TryGetField<string>("confidence", out var confidence) && !string.IsNullOrEmpty(confidence))
-                {
-                    confidences[line].Add(confidence);
-                }
+                csv.TryGetField<string>("confidence", out var confidence);
+                confidences[line].Add(string.IsNullOrEmpty(confidence) ? "-1" : confidence);
             }
         }
         for (var i = 0; i < lines.Count; i++)
         {
             lines[i].WordStarts = string.Join(' ', starts[i]);
-            // every word of a line has one, or none does (export.py check)
-            lines[i].WordConfidences = confidences[i].Count > 0 ? string.Join(' ', confidences[i]) : null;
+            // an English word of a mixed line has none: -1
+            lines[i].WordConfidences = confidences[i].Any(x => x != "-1") ? string.Join(' ', confidences[i]) : null;
         }
         return lines;
     }

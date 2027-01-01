@@ -677,7 +677,9 @@ public class LuceneIndex(IndexWriter indexWriter)
 
         var spanQuery = (SpanQuery)query.Rewrite(reader);
         var spanCollection = BuildSpanCollection(spanQuery, reader,
-            docId => accept(lookup.Get(docId).Ident, lookup.Origin(docId), lookup.Confidence(docId)));
+            docId => accept(lookup.Get(docId).Ident, lookup.Origin(docId),
+                // an AI line without one (spoken English) is below any floor
+                lookup.IsByAPerson(docId) ? null : lookup.Confidence(docId) ?? 0));
 
         var byIdent = new Dictionary<Ident, List<(DocId DocId, int LineNumber)>>();
         foreach (var docId in spanCollection.DistinctDocumentIds())
@@ -707,11 +709,13 @@ public class LuceneIndex(IndexWriter indexWriter)
                 var line = ToDocumentLine(stored, getTranscript: true);
                 line.WordStarts = stored.GetString(DOCUMENT_WORD_STARTS);
                 line.MatchesInLine = spanCollection.GetCount(docId);
+                // spoken English is in the line itself
+                var inTranslation = IsEnglishField(spanQuery.Field) && !string.IsNullOrEmpty(line.English);
                 var highlights = ComputeHighlights(reader, docId, spanQuery.Field,
-                    (IsEnglishField(spanQuery.Field) ? line.English : line.Manx) ?? "",
+                    (inTranslation ? line.English : line.Manx) ?? "",
                     highlightTokenSpans.GetValueOrDefault(docId));
-                line.ManxHighlights = IsManxField(spanQuery.Field) ? highlights : null;
-                line.EnglishHighlights = IsEnglishField(spanQuery.Field) ? highlights : null;
+                line.ManxHighlights = inTranslation ? null : highlights;
+                line.EnglishHighlights = inTranslation ? highlights : null;
                 return line;
             }).ToList())).ToList();
 

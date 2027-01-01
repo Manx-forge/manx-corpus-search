@@ -105,6 +105,25 @@ public class SpeechServiceTest
              "origin": "asr", "deep_link": null, "alt_urls": [], "link_status": "no URL recorded"}
             """, "Segment,Speaker,Manx,SubStart,SubEnd,Origin,Confidence,CutStart,CutEnd,Status\n",
             "line,idx,word,start,end,status\n");
+        Write("learn_manx/lesson/0007", """
+            {"ident": "speech-0007", "name": "Lesson", "source": null, "platform": "learn_manx",
+             "origin": "asr", "deep_link": null, "alt_urls": [], "link_status": "no URL recorded"}
+            """, """
+            Segment,Speaker,Manx,ManxColumnLanguage,SubStart,SubEnd,Origin,Confidence,CutStart,CutEnd
+            0007-s001,Speaker 1,"Well, good evening.",en,1.00,2.00,asr,,1.00,2.00
+            0007-s002,Speaker 2,Ta fastyr nice.,mixed,3.00,4.00,asr,85,3.00,4.00
+            0007-s003,Speaker 2,Fastyr mie.,,5.00,6.00,asr,90,5.00,6.00
+            """, """
+            line,idx,word,start,end,status,confidence
+            0,0,"Well,",1.00,1.20,aligned,
+            0,1,good,1.20,1.50,aligned,
+            0,2,evening.,1.50,2.00,aligned,
+            1,0,Ta,3.00,3.20,aligned,90
+            1,1,fastyr,3.20,3.60,aligned,80
+            1,2,nice.,3.60,4.00,aligned,
+            2,0,Fastyr,5.00,5.50,aligned,90
+            2,1,mie.,5.50,6.00,aligned,90
+            """);
         for (var i = 0; i < 10; i++)  // a collection of short utterances, as Common Voice's
         {
             Write($"common_voice/cv/cv-{i}", $$"""
@@ -236,6 +255,20 @@ public class SpeechServiceTest
         Assert.That(Search("goll").Recordings.Single().Hits.Single().WordConfidences, Is.EqualTo(new int?[] { 97, 98, 90 }));
         Assert.That(speech.GetWork("speech-0002")!.Lines[1].WordConfidences, Is.EqualTo(new int?[] { 55, 25 }));
         Assert.That(speech.GetWork("speech-0001")!.Lines[0].WordConfidences, Is.Null, "a human line has none");
+    }
+
+    [Test]
+    public void SpokenEnglishIsFoundInEnglishAndHasNoConfidence()
+    {
+        var hit = Search("good evening", english: true).Recordings.Single().Hits.Single();
+        Assert.That((hit.Manx, hit.Language, hit.Confidence), Is.EqualTo(("Well, good evening.", "en", (int?)null)));
+        Assert.That(hit.WordConfidences, Is.Null);
+        Assert.That(hit.ManxHighlights!.Single(), Is.EqualTo(new HighlightRange(6, 18)));
+        Assert.That(hit.EnglishHighlights, Is.Null);
+        Assert.That(Search("nice", english: true).Recordings.Single().Hits.Single().WordConfidences, Is.EqualTo(new[] { 90, 80, -1 }));
+        Assert.That(Search("mie", english: true).NumberOfLines, Is.EqualTo(0), "Manx is not English");
+        Assert.That(Search("evening").NumberOfLines, Is.EqualTo(1));
+        Assert.That(Search("evening", new SpeechService.Filter(MinConfidence: 1)).NumberOfLines, Is.EqualTo(0));
     }
 
     [Test]

@@ -43,7 +43,7 @@ public class DocumentLine
     public string? WordStarts { get; set; }
 
     /// <summary>Speech corpus only: the confidence (0-100) of each word of an AI line's <see cref="Manx"/>,
-    /// space-separated as <see cref="WordStarts"/>. Null for a human or checked line</summary>
+    /// space-separated as <see cref="WordStarts"/>, -1 for an English word. Null for a human, checked or English line</summary>
     [JsonIgnore]
     public string? WordConfidences { get; set; }
 
@@ -110,13 +110,16 @@ public class DocumentLine
     [JsonIgnore]
     public bool IsManxLanguage => Language is null or ManxLanguageCode;
 
+    /// <summary>What an English search reads: the translation or, in an AI line of the speech corpus, the English spoken</summary>
+    private string EnglishText => string.IsNullOrEmpty(English) && Origin == "asr" && !IsManxLanguage ? Manx ?? "" : English ?? "";
+
     [JsonIgnore]
     // TODO: NBSP?
     public string NormalizedEnglish
     {
         get
         {
-            string handled = NormalizeEnglish(English ?? "");
+            string handled = NormalizeEnglish(EnglishText);
             return " " + handled + " ";
         }
     }
@@ -133,7 +136,7 @@ public class DocumentLine
 
     /// <summary>Case-preserving <see cref="NormalizedEnglish"/>: the case-sensitive indexed field text</summary>
     [JsonIgnore]
-    public string NormalizedEnglishCased => " " + NormalizeEnglish(English ?? "", preserveCase: true) + " ";
+    public string NormalizedEnglishCased => " " + NormalizeEnglish(EnglishText, preserveCase: true) + " ";
 
     /// <summary>Case-preserving <see cref="NormalizedManx"/>: the case-sensitive indexed field text</summary>
     [JsonIgnore]
