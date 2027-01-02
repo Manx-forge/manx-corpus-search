@@ -5,7 +5,14 @@
 import { use } from "react"
 import { Link } from "react-router-dom"
 
-type DocType = { name: string; ident: string; uploaded: string }
+type DocType = {
+    name: string
+    ident: string
+    uploaded: string
+    /** speech: several recordings of this collection, in one row */
+    collection?: string | null
+    count?: number
+}
 
 // absolute paths: the list is also rendered away from "/" (/contributions)
 const corpora = {
@@ -58,10 +65,20 @@ const RecentDocRow = ({ doc, page }: { doc: DocType; page: string }) => {
     return (
         <div className="recent-doc-row">
             {/* title: desktop clamps long names to one line */}
-            <Link to={page + doc.ident} title={name}>
-                {emojiPrefix}
-                {name}
-            </Link>
+            {doc.collection ? (
+                <a
+                    href={`/Browse?corpus=speech&collection=${encodeURIComponent(doc.collection)}`}
+                    title={name}
+                >
+                    {name}
+                    {` · ${doc.count?.toLocaleString()} recordings`}
+                </a>
+            ) : (
+                <Link to={page + doc.ident} title={name}>
+                    {emojiPrefix}
+                    {name}
+                </Link>
+            )}
             <span className="recent-doc-date">
                 {formatUploaded(doc.uploaded)}
             </span>

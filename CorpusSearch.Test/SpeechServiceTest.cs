@@ -203,7 +203,9 @@ public class SpeechServiceTest
         File.WriteAllLines(Path.Combine(root, "newdocs.txt"), [
             "2027-01-01 21:39:00 OpenData/manx_radio/podcast/0002/document.csv",
             "2026-10-05 04:50:38 OpenData/taken/away/0099/document.csv",
-            "2026-10-05 04:50:38 OpenData/youtube/demo/0001/document.csv"]);
+            "2026-10-05 04:50:38 OpenData/youtube/demo/0001/document.csv",
+            .. Directory.GetDirectories(Path.Combine(root, "common_voice/cv")).Order().Select((x, i) =>
+                $"2026-10-0{(i < 3 ? 4 : 3)} 04:50:38 OpenData/common_voice/cv/{Path.GetFileName(x)}/document.csv")]);
         speech.Load(root);
     }
 
@@ -225,6 +227,12 @@ public class SpeechServiceTest
         {
             ("speech-0002", "Abbyr Shen Reesht", "2027-01-01"),
             ("speech-0001", "Moddey Dhoo", "2026-10-05"),
+            (speech.Latest[2].Ident, "Cv", "2026-10-04"),
+        }));
+        // recordings added together are one row, which leads to their collection
+        Assert.That(speech.Latest.Select(x => (x.Collection, x.Count)), Is.EqualTo(new[]
+        {
+            ((string?)null, 1), (null, 1), ("common_voice/cv", 3),
         }));
     }
 

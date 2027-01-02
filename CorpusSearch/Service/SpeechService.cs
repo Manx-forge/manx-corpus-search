@@ -161,12 +161,16 @@ public partial class SpeechService
         .OrderByDescending(x => x.DocumentCount).ThenBy(x => x.Name, StringComparer.OrdinalIgnoreCase)
         .ToList();
 
-    /// <summary>The recordings added last, newest first (D182)</summary>
-    public List<RecentDocumentsService.LatestDocumentDto> Latest { get; private set; } = [];
+    /// <param name="Collection">the collection's key, if several of its recordings were added together; then the name is its name</param>
+    /// <param name="Count">how many were</param>
+    public record LatestAddition(string Name, string Ident, DateTime Uploaded, string? Collection, int Count);
+
+    /// <summary>What was added last, newest first (D182): a row for each collection</summary>
+    public List<LatestAddition> Latest { get; private set; } = [];
 
     /// <summary>Reads newdocs.txt, which corrections.py writes in the text corpus's format:
     /// "2027-01-01 04:50:38 OpenData/manx_radio/abbyr_shen_reesht/09376/document.csv"</summary>
-    private List<RecentDocumentsService.LatestDocumentDto> ReadLatest()
+    private List<LatestAddition> ReadLatest(int limit = 10)
     {
         var file = Path.Combine(root, "newdocs.txt");
         if (!File.Exists(file))
@@ -179,7 +183,16 @@ public partial class SpeechService
         return File.ReadAllLines(file)
             .Where(line => line.Length > date && byFolder.ContainsKey(line[(date + 1)..]))
             .Select(line => (Work: byFolder[line[(date + 1)..]], Added: DateTime.Parse(line[..date], CultureInfo.InvariantCulture)))
-            .Select(x => new RecentDocumentsService.LatestDocumentDto(x.Work.Name, x.Work.Ident, x.Added))
+            .GroupBy(x => CollectionOf(x.Work))
+            .Take(limit)
+            .Select(g =>
+            {
+                var (work, added) = g.First();
+                var count = g.Count(x => x.Added.Date == added.Date);
+                return count == 1
+                    ? new LatestAddition(work.Name, work.Ident, added, null, 1)
+                    : new LatestAddition(CollectionNames.GetValueOrDefault(g.Key) ?? FolderName(g.Key), work.Ident, added, g.Key, count);
+            })
             .ToList();
     }
 

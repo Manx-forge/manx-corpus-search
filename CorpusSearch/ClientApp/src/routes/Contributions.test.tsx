@@ -20,6 +20,15 @@ const answers: Record<string, unknown> = {
             name: "Abbyr Shen Reesht",
             ident: "speech-09376",
             uploaded: "2027-01-01T03:10:00",
+            collection: null,
+            count: 1,
+        },
+        {
+            name: "Learn Manx: Cowag",
+            ident: "speech-08123",
+            uploaded: "2026-10-05T04:50:38",
+            collection: "learn_manx/cowag",
+            count: 106,
         },
     ],
     "/api/contributions": [{ name: "Rob Teare", documentCount: 2 }],
@@ -53,6 +62,11 @@ describe("Contributions (D182)", () => {
         const link = await screen.findByText("Abbyr Shen Reesht")
         expect(link.getAttribute("href")).toBe("/speech/speech-09376")
         screen.getByText("January 2027")
+        expect(
+            screen
+                .getByText("Learn Manx: Cowag · 106 recordings")
+                .getAttribute("href"),
+        ).toBe("/Browse?corpus=speech&collection=learn_manx%2Fcowag")
     })
 
     it("is still the texts' own page by default", async () => {
