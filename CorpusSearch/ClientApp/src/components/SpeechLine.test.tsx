@@ -47,9 +47,9 @@ describe("OriginBadge", () => {
             <OriginBadge origin="asr" confidence={95} />,
         )
         expect(
-            screen
-                .getByText("AI transcription")
-                .getAttribute("data-confidence"),
+            container
+                .querySelector(".speech-badge")
+                ?.getAttribute("data-confidence"),
         ).toBe("95% confidence")
         expect(container.textContent).not.toContain("%")
         expect(container.querySelector(".band-green")).not.toBeNull()
@@ -245,14 +245,32 @@ describe("machine English", () => {
         render(<SpeechLine hit={h} seekable={true} showEnglish={showEnglish} />)
             .container
 
-    it("is highlighted, and has its own pill with no confidence (D175)", () => {
+    it("is highlighted, and named in the transcription's box, in its colour (D175)", () => {
         const container = line(machine)
         const english = container.querySelector(".speech-english")
         expect(english?.textContent).toContain("there was a big dog at him")
-        const pill = screen.getByText("AI translation")
-        expect(pill.hasAttribute("data-confidence")).toBe(false)
-        expect(pill.className).not.toContain("band-")
         expect(english?.querySelector("mark")?.textContent).toBe("dog")
+        const boxes = container.querySelectorAll(".speech-badge")
+        expect(boxes).toHaveLength(1)
+        expect(
+            [...boxes[0].children].map((label) => label.textContent),
+        ).toEqual(["AI transcription", "AI translation"])
+        expect(boxes[0].className).toContain("band-amber")
+        expect(boxes[0].getAttribute("data-confidence")).toBe("72% confidence")
+    })
+
+    it("has a grey pill of its own where a person transcribed the line", () => {
+        const container = line({
+            ...machine,
+            origin: "human",
+            confidence: undefined,
+        })
+        const pills = [...container.querySelectorAll(".speech-badge")]
+        expect(pills.map((p) => p.textContent)).toEqual([
+            "Human",
+            "AI translation",
+        ])
+        expect(pills[1].className).not.toContain("band-")
     })
 
     it("is shaded only where the Manx line is doubtful (D168)", () => {

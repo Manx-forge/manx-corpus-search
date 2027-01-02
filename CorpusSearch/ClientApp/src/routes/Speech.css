@@ -67,7 +67,7 @@
 .speech-line {
     display: grid;
     grid-template-columns: 76px 1fr max-content;
-    gap: 3px 10px;
+    gap: 10px;
     align-items: baseline;
     padding: 5px 0;
     border-top: 1px solid var(--c-border-row);
@@ -115,8 +115,6 @@
 }
 
 .speech-english {
-    grid-column: 2;
-    min-width: 0;
     font-size: 13.5px;
     font-style: italic;
     color: var(--c-secondary);
@@ -152,13 +150,18 @@
 
 /* ---- human / AI badge; AI lines coloured by confidence band (D30, D174) ---- */
 .speech-badge {
-    display: inline-block;
+    display: inline-grid; /* level with the text by its first label, not its last */
     font-size: 11px;
     font-weight: bold;
     white-space: nowrap;
     border-radius: 10px;
     padding: 1px 5px;
     border: 1px solid transparent;
+}
+
+.speech-badge-row {
+    line-height: 18px;
+    text-align: center;
 }
 
 .speech-badge[data-confidence] {
@@ -335,6 +338,7 @@
 @media (max-width: 600px) {
     .speech-line {
         grid-template-columns: 60px 1fr;
+        row-gap: 3px;
     }
 
     .speech-line-origin {

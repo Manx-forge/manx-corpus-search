@@ -27,45 +27,63 @@ export const ConfidenceNote = () => (
 
 /** "Human", "AI transcription" or "AI transcription · checked": every line says
  * who transcribed it (D4, D30), and whether a person has checked an AI one
- * (D65). An AI line's colour is its confidence band, and the percentage shows
- * on pointing at or tapping it (D174). Without a confidence it is grey */
+ * (D65). A machine translation is named under it, in the same box, whose colour
+ * is the transcription's confidence band; the percentage shows on pointing at
+ * or tapping the box (D174, D175). Without a confidence it is grey */
 export const OriginBadge = (props: {
     origin?: Origin
     confidence?: number
     checked?: boolean
-}) =>
-    props.origin == "asr" ? (
-        props.checked ? (
-            <span
-                className="speech-badge speech-badge-ai"
-                title="AI-generated transcript, checked against the audio by a person"
-            >
-                {AI_TEXT.transcription} · checked
-            </span>
-        ) : props.confidence == null ? (
-            <span
-                className="speech-badge speech-badge-ai"
-                title="AI-generated transcript"
-            >
-                {AI_TEXT.transcription}
-            </span>
-        ) : (
-            <span
-                className={`speech-badge speech-badge-ai band-${confidenceBand(props.confidence)}`}
-                data-confidence={`${props.confidence}% confidence`}
-                tabIndex={0}
-            >
-                {AI_TEXT.transcription}
-            </span>
+    /** the English shown with the line is a machine translation */
+    translated?: boolean
+}) => {
+    const translation = props.translated && (
+        <span className="speech-badge-row">{AI_TEXT.translation}</span>
+    )
+    if (props.origin != "asr") {
+        return (
+            <>
+                <span
+                    className="speech-badge speech-badge-human"
+                    title="Transcribed by a person"
+                >
+                    Human
+                </span>
+                {translation && (
+                    <>
+                        <br />
+                        <span className="speech-badge speech-badge-ai">
+                            {translation}
+                        </span>
+                    </>
+                )}
+            </>
         )
-    ) : (
+    }
+    const confidence = props.checked ? undefined : props.confidence
+    return (
         <span
-            className="speech-badge speech-badge-human"
-            title="Transcribed by a person"
+            className={`speech-badge speech-badge-ai${confidence == null ? "" : ` band-${confidenceBand(confidence)}`}`}
+            title={
+                props.checked
+                    ? "AI-generated transcript, checked against the audio by a person"
+                    : confidence == null
+                      ? "AI-generated transcript"
+                      : undefined
+            }
+            data-confidence={
+                confidence == null ? undefined : `${confidence}% confidence`
+            }
+            tabIndex={confidence == null ? undefined : 0}
         >
-            Human
+            <span className="speech-badge-row">
+                {AI_TEXT.transcription}
+                {props.checked && " · checked"}
+            </span>
+            {translation}
         </span>
     )
+}
 
 /** The moment a line is spoken: a control playing it in the page (onSeek, an
  * embedded player; onPlay, the popup player) when there is one, else a link
@@ -198,7 +216,7 @@ export const excerpt = (
     }
 }
 
-/** A machine translation, shaded where its Manx line is doubtful (D168); its pill is beside it (D175) */
+/** A machine translation, shaded where its Manx line is doubtful (D168)*/
 const MachineEnglish = (props: { hit: SpeechHit; context?: number }) => {
     const { hit, context } = props
     const text = hit.machineEnglish ?? ""
@@ -236,6 +254,8 @@ export const SpeechLine = (props: {
         context && hit.english
             ? excerpt(hit.english, hit.englishHighlights, context)
             : { text: hit.english, highlights: hit.englishHighlights }
+    const machineEnglish =
+        props.showEnglish && !hit.english && !!hit.machineEnglish
     return (
         <li className="speech-line">
             <span className="speech-line-time">
@@ -269,35 +289,26 @@ export const SpeechLine = (props: {
                         />
                     )}
                 </span>
+                {props.showEnglish && hit.english && (
+                    <span className="speech-english">
+                        <Highlighted
+                            text={english.text}
+                            highlights={english.highlights}
+                        />
+                    </span>
+                )}
+                {machineEnglish && (
+                    <MachineEnglish hit={hit} context={context} />
+                )}
             </span>
             <span className="speech-line-origin">
                 <OriginBadge
                     origin={hit.origin}
                     confidence={hit.confidence}
                     checked={hit.status == "checked"}
+                    translated={machineEnglish}
                 />
             </span>
-            {props.showEnglish && hit.english && (
-                <span className="speech-english">
-                    <Highlighted
-                        text={english.text}
-                        highlights={english.highlights}
-                    />
-                </span>
-            )}
-            {props.showEnglish && !hit.english && hit.machineEnglish && (
-                <>
-                    <MachineEnglish hit={hit} context={context} />
-                    <span className="speech-line-origin">
-                        <span
-                            className="speech-badge speech-badge-ai"
-                            title="Translated by a computer: no confidence is known"
-                        >
-                            {AI_TEXT.translation}
-                        </span>
-                    </span>
-                </>
-            )}
         </li>
     )
 }
