@@ -92,9 +92,9 @@
         }
         @if (speech != null)
         {
-            @* dated first (most of the undated are single Common Voice sentences), then by title *@
-            foreach (var recording in speech.OrderBy(x => x.CreatedCircaStart == null)
-                         .ThenBy(x => x.CreatedCircaStart)
+            @* dated first (most of the undated are single Common Voice sentences), a collection's newest first; then by title *@
+            var dated = speech.OrderBy(x => x.CreatedCircaStart == null);
+            foreach (var recording in (collection != null ? dated.ThenByDescending(x => x.CreatedCircaStart) : dated.ThenBy(x => x.CreatedCircaStart))
                          // numbers in order: Track 2 before Track 10
                          .ThenBy(x => x.Name, StringComparer.Create(System.Globalization.CultureInfo.InvariantCulture,
                              System.Globalization.CompareOptions.NumericOrdering | System.Globalization.CompareOptions.IgnoreCase))
