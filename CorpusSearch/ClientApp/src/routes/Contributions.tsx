@@ -49,7 +49,7 @@ const ContributorList = (props: {
     )
 }
 
-/** Who the corpus comes from, and what is new in it: of texts, or of recordings (D179) */
+/** Who the corpus comes from, and what is new in it: of texts, or of recordings (D182) */
 export const Contributions = (props: { corpus?: Corpus }) => {
     const corpus = props.corpus ?? "text"
     const speech = corpus == "speech"

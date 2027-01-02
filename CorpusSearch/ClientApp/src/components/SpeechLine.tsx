@@ -302,12 +302,14 @@ export const SpeechLine = (props: {
                 )}
             </span>
             <span className="speech-line-origin">
-                <OriginBadge
-                    origin={hit.origin}
-                    confidence={hit.confidence}
-                    checked={hit.status == "checked"}
-                    translated={machineEnglish}
-                />
+                {hit.manx && ( // music has no text
+                    <OriginBadge
+                        origin={hit.origin}
+                        confidence={hit.confidence}
+                        checked={hit.status == "checked"}
+                        translated={machineEnglish}
+                    />
+                )}
             </span>
         </li>
     )

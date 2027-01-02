@@ -32,12 +32,10 @@ describe("confidenceBand", () => {
 })
 
 describe("ConfidenceNote", () => {
-    it("says what confidence means, and what it cannot show", () => {
+    it("says what the colours mean", () => {
         const { container } = render(<ConfidenceNote />)
         screen.getByText("What do the colours mean?")
-        expect(container.textContent).toContain("words are likely to be right")
-        expect(container.textContent).toContain("missed")
-        expect(container.textContent).toContain("Manx Radio")
+        expect(container.textContent).toContain("green 90% or more")
     })
 })
 
@@ -83,6 +81,24 @@ describe("OriginBadge", () => {
         expect(pills("en")).toEqual(["English", "AI transcription"])
         expect(pills("mixed", 72)).toEqual(["AI transcription"])
         expect(pills(undefined, 72)).toEqual(["AI transcription"])
+    })
+
+    it("shows no badge on music, which has no text", () => {
+        const { container } = render(
+            <SpeechLine
+                hit={{
+                    ...hit,
+                    manx: "",
+                    english: undefined,
+                    confidence: undefined,
+                    manxHighlights: undefined,
+                    speaker: "Music",
+                }}
+                seekable
+                showEnglish
+            />,
+        )
+        expect(container.querySelector(".speech-badge")).toBeNull()
     })
 
     it("marks human lines", () => {

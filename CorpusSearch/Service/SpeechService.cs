@@ -148,8 +148,8 @@ public partial class SpeechService
 
     public record SourceCount(string Name, int DocumentCount);
 
-    /// <summary>The Contributions page (D179): whose recordings these are, the most first. A YouTube recording is its
-    /// channel's. Speakers are not named here: most are known by number only (D163)</summary>
+    /// <summary>The Contributions page (D182): whose recordings these are, the most first. A YouTube recording is its
+    /// channel's. Speakers are not named here: most are known by ID only (D180)</summary>
     public List<SourceCount> Sources() => works.Values
         .GroupBy(work =>
         {
@@ -161,7 +161,7 @@ public partial class SpeechService
         .OrderByDescending(x => x.DocumentCount).ThenBy(x => x.Name, StringComparer.OrdinalIgnoreCase)
         .ToList();
 
-    /// <summary>The recordings added last, newest first (D179)</summary>
+    /// <summary>The recordings added last, newest first (D182)</summary>
     public List<RecentDocumentsService.LatestDocumentDto> Latest { get; private set; } = [];
 
     /// <summary>Reads newdocs.txt, which corrections.py writes in the text corpus's format:
