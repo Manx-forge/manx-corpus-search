@@ -164,6 +164,12 @@
     text-align: center;
 }
 
+/* a line between the two labels, across the whole box */
+.speech-badge-row + .speech-badge-row {
+    margin: 0 -5px;
+    border-top: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+}
+
 .speech-badge[data-confidence] {
     position: relative;
     outline: none;
