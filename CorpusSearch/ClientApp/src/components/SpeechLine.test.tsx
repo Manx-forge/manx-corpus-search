@@ -91,6 +91,28 @@ describe("OriginBadge", () => {
         ).toEqual(["AI · 72%", "AI"])
     })
 
+    it("shows no badge or language on music, which has no text", () => {
+        const { container } = render(
+            <SpeechLine
+                hit={{
+                    ...hit,
+                    manx: "",
+                    english: undefined,
+                    confidence: undefined,
+                    manxHighlights: undefined,
+                    speaker: "Music",
+                }}
+                seekable
+                showEnglish
+                showLanguage
+            />,
+        )
+        expect(container.querySelector(".speech-badge")).toBeNull()
+        expect(container.querySelector(".speech-language")?.textContent).toBe(
+            "",
+        )
+    })
+
     it("marks human lines", () => {
         render(<OriginBadge origin="human" />)
         screen.getByText("Human")

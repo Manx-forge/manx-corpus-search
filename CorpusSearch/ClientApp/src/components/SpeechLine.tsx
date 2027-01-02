@@ -266,15 +266,18 @@ export const SpeechLine = (props: {
             </span>
             {props.showLanguage && (
                 <span className="speech-language">
-                    {languageNames[hit.language ?? "gv"] ?? hit.language}
+                    {hit.manx &&
+                        (languageNames[hit.language ?? "gv"] ?? hit.language)}
                 </span>
             )}
             <span className="speech-line-origin">
-                <OriginBadge
-                    origin={hit.origin}
-                    confidence={hit.confidence}
-                    checked={hit.status == "checked"}
-                />
+                {hit.manx && ( // music has no text
+                    <OriginBadge
+                        origin={hit.origin}
+                        confidence={hit.confidence}
+                        checked={hit.status == "checked"}
+                    />
+                )}
             </span>
         </li>
     )
