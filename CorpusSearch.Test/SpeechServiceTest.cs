@@ -200,6 +200,10 @@ public class SpeechServiceTest
                 """);
         }
         speech = new SpeechService(SearchParser.GetParser(), NullLogger<SpeechService>.Instance);
+        File.WriteAllLines(Path.Combine(root, "newdocs.txt"), [
+            "2027-01-01 21:39:00 OpenData/manx_radio/podcast/0002/document.csv",
+            "2026-10-05 04:50:38 OpenData/taken/away/0099/document.csv",
+            "2026-10-05 04:50:38 OpenData/youtube/demo/0001/document.csv"]);
         speech.Load(root);
     }
 
@@ -212,6 +216,26 @@ public class SpeechServiceTest
         File.WriteAllText(Path.Combine(path, "manifest.json.txt"), manifest);
         File.WriteAllText(Path.Combine(path, "document.csv"), document);
         File.WriteAllText(Path.Combine(path, "words.csv"), words);
+    }
+
+    [Test]
+    public void TheNewestRecordingsAreThoseListedThatAreStillHere()
+    {
+        Assert.That(speech.Latest.Select(x => (x.Ident, x.Name, x.Uploaded.ToString("yyyy-MM-dd"))), Is.EqualTo(new[]
+        {
+            ("speech-0002", "Abbyr Shen Reesht", "2027-01-01"),
+            ("speech-0001", "Moddey Dhoo", "2026-10-05"),
+        }));
+    }
+
+    [Test]
+    public void EveryRecordingIsCountedUnderItsSource()
+    {
+        var sources = speech.Sources();
+        Assert.That(sources.Sum(x => x.DocumentCount), Is.EqualTo(speech.Works.Count));
+        Assert.That(sources[0].DocumentCount, Is.EqualTo(sources.Max(x => x.DocumentCount)));
+        Assert.That(sources.Select(x => x.Name), Does.Contain("Manx Radio").And.Contain("Clilstore"));
+        Assert.That(sources.Select(x => x.Name), Does.Not.Contain("Youtube"), "a YouTube recording is its channel's");
     }
 
     private static SpeechService.SearchResult Search(string query, SpeechService.Filter? filter = null,

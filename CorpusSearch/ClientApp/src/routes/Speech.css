@@ -1,12 +1,8 @@
 /* ============ Speech search, recording and Contribute pages ============ */
 
-.speech-intro-note {
-    margin: 18px auto 0;
+.home-support .confidence-note {
     max-width: 560px;
-    font-family: var(--font-ui);
-    font-size: 14px;
-    line-height: 1.6;
-    color: var(--c-secondary);
+    margin: 0 auto;
 }
 
 .confidence-note summary {

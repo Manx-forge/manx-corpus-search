@@ -49,6 +49,14 @@ public class SpeechController(SpeechService speech) : ControllerBase
     [HttpGet("Lookup")]
     public List<SpeechService.LookupResult> Lookup(string q) => speech.Lookup(q);
 
+    /// <summary>The recordings added last, as api/metadata/latest for texts</summary>
+    [HttpGet("Latest")]
+    public List<RecentDocumentsService.LatestDocumentDto> Latest() => speech.Latest;
+
+    /// <summary>Whose recordings these are, as api/contributions for texts</summary>
+    [HttpGet("Contributions")]
+    public List<SpeechService.SourceCount> Contributions() => speech.Sources();
+
     [HttpGet("Statistics")]
     public SpeechService.Statistics Statistics() => speech.GetStatistics();
 }

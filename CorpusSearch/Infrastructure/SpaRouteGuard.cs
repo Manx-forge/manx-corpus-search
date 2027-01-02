@@ -52,6 +52,7 @@ internal static class SpaRouteGuard
             || value.Equals("/tools/youtube", StringComparison.OrdinalIgnoreCase)
             || value.Equals("/contributions", StringComparison.OrdinalIgnoreCase)
             || value.Equals("/speech", StringComparison.OrdinalIgnoreCase)
+            || value.Equals("/speech/contributions", StringComparison.OrdinalIgnoreCase)
             || value.Equals("/contribute", StringComparison.OrdinalIgnoreCase))
         {
             return true;

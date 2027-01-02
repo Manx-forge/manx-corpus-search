@@ -41,7 +41,9 @@ const SiteFooter = () => (
                     David Allison
                 </a>
                 .<br />
-                With thanks to all the creators of the original recordings.
+                With thanks to{" "}
+                <Link to="/speech/contributions">all the creators</Link> of the
+                original recordings.
             </span>
         ) : (
             <span>

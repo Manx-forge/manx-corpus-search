@@ -24,8 +24,8 @@ public partial class SpeechService
 {
     public const string GitHubRepo = "Manx-forge/manx-speech-corpus";
 
-    /// <summary>Confidence bands of ASR lines (D132): green at 80 and above, amber from 60</summary>
-    public const int Green = 80, Amber = 60;
+    /// <summary>Confidence bands of ASR lines (D174): green at 90 and above, amber from 60</summary>
+    public const int Green = 90, Amber = 60;
 
     private readonly LuceneIndex index = LuceneIndex.GetInstance();
     private readonly Searcher searcher;
@@ -128,6 +128,61 @@ public partial class SpeechService
             g.Count(), Years(g), g.Sum(x => x.Duration ?? 0) / 3600))
         .ToList();
 
+    /// <summary>Who published the recordings, by folder; an unlisted folder is named after itself</summary>
+    private static readonly Dictionary<string, string> SourceNames = new()
+    {
+        ["clilstore"] = "Clilstore",
+        ["common_voice"] = "Common Voice",
+        ["culture_vannin"] = "Culture Vannin",
+        ["de_linguis"] = "De Linguis",
+        ["island_voices"] = "Island Voices",
+        ["isle_of_man_tv"] = "Isle of Man TV",
+        ["learn_manx"] = "Learn Manx",
+        ["manx-search-data"] = "Other videos in the text corpus",
+        ["manx_national_heritage"] = "Manx National Heritage",
+        ["manx_radio"] = "Manx Radio",
+        ["saysomething"] = "Say Something in Manx",
+        ["uosh"] = "UOSH",
+        ["wikitongues"] = "Wikitongues",
+    };
+
+    public record SourceCount(string Name, int DocumentCount);
+
+    /// <summary>The Contributions page (D179): whose recordings these are, the most first. A YouTube recording is its
+    /// channel's. Speakers are not named here: most are known by number only (D163)</summary>
+    public List<SourceCount> Sources() => works.Values
+        .GroupBy(work =>
+        {
+            var collection = CollectionOf(work);
+            var folders = (collection == "youtube/other" ? Folder(work) : collection).Split('/');
+            return folders[0] == "youtube" && folders.Length > 1 ? folders[1] : folders[0];
+        })
+        .Select(g => new SourceCount(SourceNames.GetValueOrDefault(g.Key) ?? FolderName(g.Key), g.Count()))
+        .OrderByDescending(x => x.DocumentCount).ThenBy(x => x.Name, StringComparer.OrdinalIgnoreCase)
+        .ToList();
+
+    /// <summary>The recordings added last, newest first (D179)</summary>
+    public List<RecentDocumentsService.LatestDocumentDto> Latest { get; private set; } = [];
+
+    /// <summary>Reads newdocs.txt, which corrections.py writes in the text corpus's format:
+    /// "2027-01-01 04:50:38 OpenData/manx_radio/abbyr_shen_reesht/09376/document.csv"</summary>
+    private List<RecentDocumentsService.LatestDocumentDto> ReadLatest()
+    {
+        var file = Path.Combine(root, "newdocs.txt");
+        if (!File.Exists(file))
+        {
+            return [];
+        }
+        var byFolder = works.Values.ToDictionary(
+            x => "OpenData/" + Path.GetRelativePath(root, x.LocationOnDisk ?? root).Replace('\\', '/') + "/document.csv");
+        const int date = 19; // "2027-01-01 04:50:38"
+        return File.ReadAllLines(file)
+            .Where(line => line.Length > date && byFolder.ContainsKey(line[(date + 1)..]))
+            .Select(line => (Work: byFolder[line[(date + 1)..]], Added: DateTime.Parse(line[..date], CultureInfo.InvariantCulture)))
+            .Select(x => new RecentDocumentsService.LatestDocumentDto(x.Work.Name, x.Work.Ident, x.Added))
+            .ToList();
+    }
+
     /// <summary>"youtube/learn_manx/yn_cholloo" -> "Yn cholloo"</summary>
     private static string FolderName(string key)
     {
@@ -184,6 +239,7 @@ public partial class SpeechService
         });
         index.Compact();
         folderSizes = works.Values.GroupBy(Folder).ToDictionary(g => g.Key, g => g.Count());
+        Latest = ReadLatest();
         log.LogInformation("Loaded {Count} speech recordings in {Milliseconds}ms", works.Count, stopwatch.ElapsedMilliseconds);
     }
 

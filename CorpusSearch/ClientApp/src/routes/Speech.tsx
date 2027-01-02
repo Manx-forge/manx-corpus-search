@@ -1,4 +1,5 @@
 /* eslint @typescript-eslint/no-misused-promises: 0 */
+import "./Home.css"
 import "./Speech.css"
 
 import {
@@ -16,6 +17,7 @@ import { SearchBar } from "../components/SearchBar"
 import { ManxEnglishSelector } from "../components/ManxEnglishSelector"
 import { ConfidenceNote, SpeechLine } from "../components/SpeechLine"
 import { MACHINE_ENGLISH_TEXT } from "../components/confidenceText"
+import { NewDocList } from "../components/NewDocList"
 import { playable, SpeechPlayer } from "../components/SpeechPlayer"
 import { defaultSearchOptions } from "../api/SearchOptions"
 import { MAX_QUERY_LENGTH } from "../api/SearchApi"
@@ -238,31 +240,50 @@ const SpeechIntro = (props: {
 }) => {
     const stats = use(props.statsPromise)
     return (
-        <div className="home-intro speech-intro">
-            {stats != "error" && stats.recordings > 0 ? (
-                <>
-                    Search what was said in{" "}
-                    <b>
-                        {stats.recordings.toLocaleString()} recordings (
-                        {Math.round(stats.hours).toLocaleString()} hours)
-                    </b>{" "}
-                    of Manx
-                    <br />
-                    and listen at the source.
-                </>
-            ) : (
-                <>
-                    Search what was said in recordings of Manx, and listen at
-                    the source.
-                </>
-            )}
-            <div className="speech-intro-note">
+        <>
+            <div className="home-intro">
+                {stats != "error" && stats.recordings > 0 ? (
+                    <>
+                        Search our growing collection of over{" "}
+                        <b>
+                            {Math.floor(stats.hours).toLocaleString()} hours of
+                            Manx audio
+                        </b>
+                        <br />
+                        or{" "}
+                        <a href="/Browse?corpus=speech">
+                            browse {stats.recordings.toLocaleString()}{" "}
+                            recordings
+                        </a>
+                        .
+                    </>
+                ) : (
+                    <>
+                        Enter a search term,
+                        <br />
+                        or{" "}
+                        <a href="/Browse?corpus=speech">
+                            browse all recordings
+                        </a>
+                        .
+                    </>
+                )}
+            </div>
+            <Suspense fallback={null}>
+                <NewDocList corpus="speech" contributionsLink />
+            </Suspense>
+            <div className="home-support">
+                Every result links to the moment it is spoken, at the
+                recording's source.
+                <br />
                 Lines marked <b>AI transcription</b> were transcribed by speech
-                recognition and contain mistakes. Missing a recording?{" "}
-                <Link to="/contribute">Contribute it</Link>.
+                recognition and contain mistakes.
+                <br />
+                Missing a recording? <Link to="/contribute">Contribute it</Link>
+                .
                 <ConfidenceNote />
             </div>
-        </div>
+        </>
     )
 }
 

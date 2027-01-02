@@ -75,6 +75,10 @@ export const App = () => {
                     <Route path="/contributions" element={<Contributions />} />
                     {/*the speech corpus (D26, D33): also in Infrastructure/SpaRouteGuard.cs*/}
                     <Route path="/speech" element={<Speech />} />
+                    <Route
+                        path="/speech/contributions"
+                        element={<Contributions key="speech" corpus="speech" />}
+                    />
                     <Route path="/speech/:ident" element={<SpeechWork />} />
                     <Route path="/contribute" element={<Contribute />} />
                     <Route path="*" element={<NotFound />} />

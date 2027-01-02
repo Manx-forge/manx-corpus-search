@@ -7,19 +7,36 @@ import { Link } from "react-router-dom"
 
 type DocType = { name: string; ident: string; uploaded: string }
 
-// called once per page load - could be changed to occur on mount
-// absolute path: the list is also rendered away from "/" (/contributions)
-const fetchNewDocs = async (): Promise<DocType[]> => {
-    const res = await fetch("/api/metadata/latest")
-    if (!res.ok)
-        console.warn(`fetch /api/metadata/latest returned: ${res.status}`)
-    return (await res.json()) as DocType[]
+// absolute paths: the list is also rendered away from "/" (/contributions)
+const corpora = {
+    text: {
+        latest: "/api/metadata/latest",
+        page: "/docs/",
+        contributions: "/contributions",
+    },
+    speech: {
+        latest: "/api/Speech/Latest",
+        page: "/speech/",
+        contributions: "/speech/contributions",
+    },
+}
+export type Corpus = keyof typeof corpora
+
+const fetchNewDocs = async (url: string): Promise<DocType[]> => {
+    const res = await fetch(url)
+    if (!res.ok) console.warn(`fetch ${url} returned: ${res.status}`)
+    return ((await res.json()) as DocType[] | null) ?? []
 }
 
-const newDocsPromise = fetchNewDocs().catch((e: Error) => {
-    console.warn(`fetchNewDocs returned:" ${e.message}`)
-    return [] as DocType[]
-})
+// each list is fetched once per page load, when it is first shown
+const newDocsPromises: Partial<Record<Corpus, Promise<DocType[]>>> = {}
+const getNewDocs = (corpus: Corpus) =>
+    (newDocsPromises[corpus] ??= fetchNewDocs(corpora[corpus].latest).catch(
+        (e: Error) => {
+            console.warn(`fetchNewDocs returned:" ${e.message}`)
+            return [] as DocType[]
+        },
+    ))
 
 const formatUploaded = (uploaded: string): string => {
     const date = new Date(uploaded)
@@ -31,7 +48,7 @@ const formatUploaded = (uploaded: string): string => {
  * A row in the list: a link to the document + a muted right-aligned upload date
  * A leading 🎥 emoji in the name denotes video content; keep it, unstyled by the link
  */
-const RecentDocRow = ({ doc }: { doc: DocType }) => {
+const RecentDocRow = ({ doc, page }: { doc: DocType; page: string }) => {
     let name = doc.name
     let emojiPrefix = ""
     if (name.slice(0, 2) == "🎥") {
@@ -41,10 +58,10 @@ const RecentDocRow = ({ doc }: { doc: DocType }) => {
     return (
         <div className="recent-doc-row">
             {/* title: desktop clamps long names to one line */}
-            <a href={"/docs/" + doc.ident} title={name}>
+            <Link to={page + doc.ident} title={name}>
                 {emojiPrefix}
                 {name}
-            </a>
+            </Link>
             <span className="recent-doc-date">
                 {formatUploaded(doc.uploaded)}
             </span>
@@ -52,8 +69,12 @@ const RecentDocRow = ({ doc }: { doc: DocType }) => {
     )
 }
 
-export const NewDocList = (props: { contributionsLink?: boolean }) => {
-    const newDocs = use(newDocsPromise)
+export const NewDocList = (props: {
+    corpus?: Corpus
+    contributionsLink?: boolean
+}) => {
+    const corpus = props.corpus ?? "text"
+    const newDocs = use(getNewDocs(corpus))
 
     if (!newDocs.length) return <></>
     return (
@@ -62,14 +83,21 @@ export const NewDocList = (props: { contributionsLink?: boolean }) => {
                 Recently added
                 {/* in the label row, so the link costs no vertical space (#347) */}
                 {props.contributionsLink && (
-                    <Link className="recent-docs-all" to="/contributions">
+                    <Link
+                        className="recent-docs-all"
+                        to={corpora[corpus].contributions}
+                    >
                         All contributions →
                     </Link>
                 )}
             </div>
             <div className="recent-docs-list">
                 {newDocs.map((doc) => (
-                    <RecentDocRow key={doc.ident} doc={doc} />
+                    <RecentDocRow
+                        key={doc.ident}
+                        doc={doc}
+                        page={corpora[corpus].page}
+                    />
                 ))}
             </div>
         </div>

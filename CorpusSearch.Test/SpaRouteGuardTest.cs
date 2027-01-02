@@ -29,6 +29,7 @@ public class SpaRouteGuardTest
     [TestCase("/Tools/YouTube/")]
     [TestCase("/contributions")]
     [TestCase("/Contributions/")]
+    [TestCase("/speech/contributions")]
     [TestCase("/docs/PargeiysCaillit")]
     [TestCase("/docs/PargeiysCaillit/")]
     [TestCase("/dictionary")]
