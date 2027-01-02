@@ -84,11 +84,6 @@
     text-align: right;
 }
 
-.speech-line-origin .speech-badge-ai {
-    min-width: 98px;
-    text-align: center;
-}
-
 /* ---- the speaker, above the lines of their turn ---- */
 .speech-turn {
     padding: 16px 0 4px;
@@ -162,7 +157,7 @@
     font-weight: bold;
     white-space: nowrap;
     border-radius: 10px;
-    padding: 1px 8px;
+    padding: 1px 5px;
     border: 1px solid transparent;
 }
 
