@@ -257,8 +257,8 @@ const SpeechIntro = (props: {
                 </>
             )}
             <div className="speech-intro-note">
-                Lines marked <b>AI</b> were transcribed by speech recognition
-                and contain mistakes. Missing a recording?{" "}
+                Lines marked <b>AI transcription</b> were transcribed by speech
+                recognition and contain mistakes. Missing a recording?{" "}
                 <Link to="/contribute">Contribute it</Link>.
                 <ConfidenceNote />
             </div>

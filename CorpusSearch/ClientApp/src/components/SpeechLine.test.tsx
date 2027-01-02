@@ -23,9 +23,9 @@ const hit: SpeechHit = {
 }
 
 describe("confidenceBand", () => {
-    it("bands AI confidence as calibrated (D132)", () => {
-        expect(confidenceBand(80)).toBe("green")
-        expect(confidenceBand(79)).toBe("amber")
+    it("bands AI confidence (D174)", () => {
+        expect(confidenceBand(90)).toBe("green")
+        expect(confidenceBand(89)).toBe("amber")
         expect(confidenceBand(60)).toBe("amber")
         expect(confidenceBand(59)).toBe("red")
     })
@@ -34,7 +34,7 @@ describe("confidenceBand", () => {
 describe("ConfidenceNote", () => {
     it("says what confidence means, and what it cannot show", () => {
         const { container } = render(<ConfidenceNote />)
-        screen.getByText("What does the percentage mean?")
+        screen.getByText("What do the colours mean?")
         expect(container.textContent).toContain("words are likely to be right")
         expect(container.textContent).toContain("missed")
         expect(container.textContent).toContain("Manx Radio")
@@ -47,8 +47,11 @@ describe("OriginBadge", () => {
             <OriginBadge origin="asr" confidence={95} />,
         )
         expect(
-            screen.getByText("AI · 95%").getAttribute("data-confidence"),
+            screen
+                .getByText("AI transcription")
+                .getAttribute("data-confidence"),
         ).toBe("95% confidence")
+        expect(container.textContent).not.toContain("%")
         expect(container.querySelector(".band-green")).not.toBeNull()
     })
 
@@ -60,35 +63,26 @@ describe("OriginBadge", () => {
                 showEnglish={false}
             />,
         )
-        screen.getByText("AI · checked")
+        screen.getByText("AI transcription · checked")
         expect(container.textContent).not.toContain("%")
     })
 
-    it("shows a line's language alike for all, and no percentage on an English one (D154)", () => {
-        const { container } = render(
-            <>
+    it("marks an English line, and no other, with its language; it has no confidence", () => {
+        const pills = (language?: string, confidence?: number) => {
+            const { container } = render(
                 <SpeechLine
-                    hit={{ ...hit, language: "mixed" }}
+                    hit={{ ...hit, language, confidence }}
                     seekable={true}
                     showEnglish={false}
-                    showLanguage
-                />
-                <SpeechLine
-                    hit={{ ...hit, language: "en", confidence: undefined }}
-                    seekable={true}
-                    showEnglish={false}
-                    showLanguage
-                />
-            </>,
-        )
-        expect(screen.getByText("English").className).toBe(
-            screen.getByText("Mixed").className,
-        )
-        expect(
-            [...container.querySelectorAll(".speech-badge")].map(
+                />,
+            )
+            return [...container.querySelectorAll(".speech-badge")].map(
                 (b) => b.textContent,
-            ),
-        ).toEqual(["AI · 72%", "AI"])
+            )
+        }
+        expect(pills("en")).toEqual(["English", "AI transcription"])
+        expect(pills("mixed", 72)).toEqual(["AI transcription"])
+        expect(pills(undefined, 72)).toEqual(["AI transcription"])
     })
 
     it("marks human lines", () => {
@@ -140,7 +134,7 @@ describe("the confidence of each AI word", () => {
     const words = (over: Partial<SpeechHit>, context?: number) => {
         const { container } = render(
             <SpeechLine
-                hit={{ ...hit, wordConfidences: [95, 41, 79, 80], ...over }}
+                hit={{ ...hit, wordConfidences: [95, 41, 89, 90], ...over }}
                 seekable={true}
                 showEnglish={false}
                 context={context}
@@ -161,8 +155,8 @@ describe("the confidence of each AI word", () => {
         expect(shown).toEqual([
             "va 95% green",
             "moddey 41% red",
-            "mooar 79% amber",
-            "echey 80% green",
+            "mooar 89% amber",
+            "echey 90% green",
         ])
         expect(container.querySelector("mark")?.textContent).toBe("moddey")
         expect(container.querySelector(".speech-manx")?.textContent).toBe(
@@ -174,8 +168,8 @@ describe("the confidence of each AI word", () => {
         const { shown } = words({ manxHighlights: [{ start: 10, end: 15 }] }, 1)
         expect(shown).toEqual([
             "moddey 41% red",
-            "mooar 79% amber",
-            "echey 80% green",
+            "mooar 89% amber",
+            "echey 90% green",
         ])
     })
 
@@ -251,11 +245,13 @@ describe("machine English", () => {
         render(<SpeechLine hit={h} seekable={true} showEnglish={showEnglish} />)
             .container
 
-    it("is labelled, highlighted, and has no percentage (D169)", () => {
-        const english = line(machine).querySelector(".speech-english")
+    it("is highlighted, and has its own pill with no confidence (D175)", () => {
+        const container = line(machine)
+        const english = container.querySelector(".speech-english")
         expect(english?.textContent).toContain("there was a big dog at him")
-        expect(english?.textContent).toContain("Machine translation")
-        expect(english?.textContent).not.toContain("%")
+        const pill = screen.getByText("AI translation")
+        expect(pill.hasAttribute("data-confidence")).toBe(false)
+        expect(pill.className).not.toContain("band-")
         expect(english?.querySelector("mark")?.textContent).toBe("dog")
     })
 
@@ -269,7 +265,7 @@ describe("machine English", () => {
     })
 
     it("is not shown with human English, or where English is not shown", () => {
-        expect(line(hit).textContent).not.toContain("Machine translation")
+        expect(line(hit).textContent).not.toContain("AI translation")
         cleanup()
         expect(line(machine, false).textContent).not.toContain("big dog")
     })

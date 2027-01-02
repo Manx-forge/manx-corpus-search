@@ -85,7 +85,6 @@ const WorkPage = (props: { workPromise: Promise<Work | "error"> }) => {
                 }
               : undefined
     const hasEnglish = work.lines.some((x) => x.english || x.machineEnglish)
-    const hasLanguages = work.lines.some((x) => x.language)
     const origins = new Set(work.lines.map((x) => x.origin))
 
     return (
@@ -223,7 +222,6 @@ const WorkPage = (props: { workPromise: Promise<Work | "error"> }) => {
                             showEnglish={hasEnglish}
                             onSeek={seek}
                             hideSpeaker
-                            showLanguage={hasLanguages}
                         />
                     </Fragment>
                 ))}

@@ -1,17 +1,17 @@
 import { Fragment } from "react"
 import { HighlightRange } from "../api/SearchApi"
 import { formatTime, Origin, SpeechHit } from "../api/SpeechApi"
-import { CONFIDENCE_TEXT, MACHINE_ENGLISH_TEXT } from "./confidenceText"
+import { AI_TEXT, CONFIDENCE_TEXT } from "./confidenceText"
 import { markChunks, segmentChunks } from "./LineText"
 import "../routes/Speech.css"
 
-/** Confidence bands of AI lines (D132) */
+/** Confidence bands of AI lines (D174) */
 export const confidenceBand = (
     confidence: number,
 ): "green" | "amber" | "red" =>
-    confidence >= 80 ? "green" : confidence >= 60 ? "amber" : "red"
+    confidence >= 90 ? "green" : confidence >= 60 ? "amber" : "red"
 
-/** What the percentage on an AI line means, for whoever wants to know */
+/** What the colours of AI lines mean, for whoever wants to know */
 export const ConfidenceNote = () => (
     <details className="confidence-note">
         <summary>
@@ -25,9 +25,10 @@ export const ConfidenceNote = () => (
     </details>
 )
 
-/** "Human", "AI · 87%" or "AI · checked": every line says who
- * transcribed it (D4, D30), and whether a person has checked an AI one (D65).
- * Without either, a plain "AI" (a recording rather than a line) */
+/** "Human", "AI transcription" or "AI transcription · checked": every line says
+ * who transcribed it (D4, D30), and whether a person has checked an AI one
+ * (D65). An AI line's colour is its confidence band, and the percentage shows
+ * on pointing at or tapping it (D174). Without a confidence it is grey */
 export const OriginBadge = (props: {
     origin?: Origin
     confidence?: number
@@ -39,14 +40,14 @@ export const OriginBadge = (props: {
                 className="speech-badge speech-badge-ai"
                 title="AI-generated transcript, checked against the audio by a person"
             >
-                AI · checked
+                {AI_TEXT.transcription} · checked
             </span>
         ) : props.confidence == null ? (
             <span
                 className="speech-badge speech-badge-ai"
                 title="AI-generated transcript"
             >
-                AI
+                {AI_TEXT.transcription}
             </span>
         ) : (
             <span
@@ -54,7 +55,7 @@ export const OriginBadge = (props: {
                 data-confidence={`${props.confidence}% confidence`}
                 tabIndex={0}
             >
-                AI · {props.confidence}%
+                {AI_TEXT.transcription}
             </span>
         )
     ) : (
@@ -197,7 +198,7 @@ export const excerpt = (
     }
 }
 
-/** A machine translation: always labelled (D169), and shaded where its Manx line is doubtful (D168) */
+/** A machine translation, shaded where its Manx line is doubtful (D168); its pill is beside it (D175) */
 const MachineEnglish = (props: { hit: SpeechHit; context?: number }) => {
     const { hit, context } = props
     const text = hit.machineEnglish ?? ""
@@ -210,20 +211,9 @@ const MachineEnglish = (props: { hit: SpeechHit; context?: number }) => {
         <span className="speech-english">
             <span className={doubtful ? "speech-doubtful" : undefined}>
                 <Highlighted text={cut.text} highlights={cut.highlights} />
-            </span>{" "}
-            <span className="speech-machine">
-                {MACHINE_ENGLISH_TEXT.label.en}
-                {MACHINE_ENGLISH_TEXT.label.gv &&
-                    ` · ${MACHINE_ENGLISH_TEXT.label.gv}`}
             </span>
         </span>
     )
-}
-
-const languageNames: Record<string, string> = {
-    gv: "Manx",
-    en: "English",
-    mixed: "Mixed",
 }
 
 /** One line of a recording: time, speaker, Manx (and English), and who transcribed it */
@@ -237,8 +227,6 @@ export const SpeechLine = (props: {
     context?: number
     /** a recording's page: the speaker is named above the lines, not in them */
     hideSpeaker?: boolean
-    /** a recording's page with English in it: a column for each line's language */
-    showLanguage?: boolean
 }) => {
     const { hit, context } = props
     const manx = context
@@ -249,9 +237,7 @@ export const SpeechLine = (props: {
             ? excerpt(hit.english, hit.englishHighlights, context)
             : { text: hit.english, highlights: hit.englishHighlights }
     return (
-        <li
-            className={`speech-line${props.showLanguage ? " speech-line-languages" : ""}`}
-        >
+        <li className="speech-line">
             <span className="speech-line-time">
                 <TimeLink
                     hit={hit}
@@ -265,6 +251,11 @@ export const SpeechLine = (props: {
                     <span className="speech-speaker">{hit.speaker}</span>
                 )}
                 <span className="speech-manx">
+                    {hit.language == "en" && (
+                        <span className="speech-badge speech-badge-language">
+                            English
+                        </span>
+                    )}
                     {hit.wordConfidences ? (
                         <ConfidentWords
                             text={manx.text}
@@ -278,23 +269,7 @@ export const SpeechLine = (props: {
                         />
                     )}
                 </span>
-                {props.showEnglish && hit.english && (
-                    <span className="speech-english">
-                        <Highlighted
-                            text={english.text}
-                            highlights={english.highlights}
-                        />
-                    </span>
-                )}
-                {props.showEnglish && !hit.english && hit.machineEnglish && (
-                    <MachineEnglish hit={hit} context={context} />
-                )}
             </span>
-            {props.showLanguage && (
-                <span className="speech-language">
-                    {languageNames[hit.language ?? "gv"] ?? hit.language}
-                </span>
-            )}
             <span className="speech-line-origin">
                 <OriginBadge
                     origin={hit.origin}
@@ -302,6 +277,27 @@ export const SpeechLine = (props: {
                     checked={hit.status == "checked"}
                 />
             </span>
+            {props.showEnglish && hit.english && (
+                <span className="speech-english">
+                    <Highlighted
+                        text={english.text}
+                        highlights={english.highlights}
+                    />
+                </span>
+            )}
+            {props.showEnglish && !hit.english && hit.machineEnglish && (
+                <>
+                    <MachineEnglish hit={hit} context={context} />
+                    <span className="speech-line-origin">
+                        <span
+                            className="speech-badge speech-badge-ai"
+                            title="Translated by a computer: no confidence is known"
+                        >
+                            {AI_TEXT.translation}
+                        </span>
+                    </span>
+                </>
+            )}
         </li>
     )
 }
